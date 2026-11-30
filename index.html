@@ -82,8 +82,14 @@ textarea#referto{width:100%;min-height:280px;font-family:ui-monospace,Menlo,Cons
       <div class="hint" id="hint-campione"></div>
     </div>
 
-    <div class="field checks">
-      <label><input type="checkbox" id="cellularitaAdeguata" checked> Adeguatezza verificata secondo tipo e preparazione del campione</label>
+    <div class="field">
+      <label for="celluleUroteliali">Cellule uroteliali</label>
+      <select id="celluleUroteliali">
+        <option value="adeguate">Adeguate</option>
+        <option value="scarse">Scarse — cellularità insufficiente</option>
+        <option value="assenti">Assenti o non valutabili</option>
+      </select>
+      <div class="hint">Scarse o assenti → campione inadeguato, salvo cellule SHGUC/HGUC.</div>
     </div>
 
     <div class="field">
@@ -185,8 +191,8 @@ textarea#referto{width:100%;min-height:280px;font-family:ui-monospace,Menlo,Cons
 
   <h4>Categorie</h4>
   <dl>
-    <dt>ND — Non diagnostico</dt>
-    <dd>Campione non valutabile per oscuramento severo o cellularità insufficiente, in assenza di cellule francamente maligne.</dd>
+    <dt>ND — Campione inadeguato</dt>
+    <dd>Campione non valutabile per oscuramento severo, cellule uroteliali scarse o assenti/non valutabili, in assenza di cellule francamente maligne.</dd>
     <dt>NHGUC — Negativo per alto grado</dt>
     <dd>Assenza di criteri per AUC o categoria superiore. Include quadri reattivi, litiasici, post-terapia, virali.</dd>
     <dt>AUC — Cellule uroteliali atipiche</dt>
@@ -221,10 +227,10 @@ textarea#referto{width:100%;min-height:280px;font-family:ui-monospace,Menlo,Cons
   <p>Non declassano automaticamente: generano un avviso. L'eventuale riclassificazione è scelta esplicita del citopatologo.</p>
 </aside>
 
-<script src="tps-data.js?v=0.3.4"></script>
-<script src="classifier.js?v=0.3.4"></script>
-<script src="referto.js?v=0.3.4"></script>
-<script src="app.js?v=0.3.4"></script>
+<script src="tps-data.js?v=0.3.5"></script>
+<script src="classifier.js?v=0.3.5"></script>
+<script src="referto.js?v=0.3.5"></script>
+<script src="app.js?v=0.3.5"></script>
 <script>
 // Registra il SW solo come app autonoma: non in anteprime/iframe e solo su https o localhost.
 var swConsentito = 'serviceWorker' in navigator &&
