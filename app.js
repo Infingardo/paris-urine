@@ -57,7 +57,7 @@
   function leggiInput() {
     return {
       campione: $('campione').value,
-      cellularitaAdeguata: $('cellularitaAdeguata').checked,
+      celluleUroteliali: $('celluleUroteliali').value,
       oscuramento: $('oscuramento').value,
       oscuramentoCausa: causeOscuramento(),
       ncRatio: $('ncRatio').value,           // i value dell'option sono già '<0.5' / '0.5-0.7' / '>=0.7'
@@ -178,7 +178,7 @@
   }
 
   // ── Eventi ───────────────────────────────────────────
-  ['campione','cellularitaAdeguata','oscuramento','ncRatio',
+  ['campione','celluleUroteliali','oscuramento','ncRatio',
    'osc-sangue','osc-flogosi','osc-cristalli','osc-batteri','osc-conservazione','osc-degenerazione','osc-altro',
    'car-ipercromasia','car-membrana','car-cromatina','nCellule','celluleDegenerate',
    'rep-papillare','rep-squamose','rep-ghiandolari','rep-nonuroteliale','rep-polyoma','rep-terapia','rep-litiasi',
@@ -189,8 +189,9 @@
 
   $('btn-nuovo-caso').addEventListener('click', function () {
     $('form-panel').querySelectorAll('input[type=text]').forEach(function (i) { i.value = ''; });
-    $('form-panel').querySelectorAll('input[type=checkbox]').forEach(function (c) { c.checked = c.id === 'cellularitaAdeguata'; });
+    $('form-panel').querySelectorAll('input[type=checkbox]').forEach(function (c) { c.checked = false; });
     $('campione').value = 'spontanea';
+    $('celluleUroteliali').value = 'adeguate';
     $('oscuramento').value = 'assente-lieve';
     $('ncRatio').value = '<0.5';
     $('car-ipercromasia').value = '';

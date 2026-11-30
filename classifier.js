@@ -7,6 +7,7 @@
   var NCEL_VALIDI = { '0': 1, sottoSoglia: 1, pariOSopraSoglia: 1 };
   var CAMPIONI_VALIDI = { spontanea: 1, cateterismo: 1, washing: 1, alteVie: 1 };
   var OSCURAMENTO_VALIDI = { 'assente-lieve': 1, moderato: 1, severo: 1 };
+  var UROTELIALI_VALIDI = { adeguate: 1, scarse: 1, assenti: 1 };
   // Ipercromasia graduata (TPS): 'lieve' = lieve-moderata (criterio solo per AUC),
   // 'severa' = moderata-severa (criterio per l'asse di alto grado). true e' accettato
   // per retrocompatibilita' ed equivale a 'severa'; false/'' = assente.
@@ -28,11 +29,20 @@
       throw new RangeError('nCellule non valido: ' + JSON.stringify(input.nCellule));
     if (input.campione != null && !CAMPIONI_VALIDI[input.campione])
       throw new RangeError('campione non valido: ' + JSON.stringify(input.campione));
+    if (input.celluleUroteliali != null && input.celluleUroteliali !== '' && !UROTELIALI_VALIDI[input.celluleUroteliali])
+      throw new RangeError('celluleUroteliali non valido: ' + JSON.stringify(input.celluleUroteliali));
     if (input.oscuramento != null && !OSCURAMENTO_VALIDI[input.oscuramento])
       throw new RangeError('oscuramento non valido: ' + JSON.stringify(input.oscuramento));
     var ip = input.caratteri && input.caratteri.ipercromasia;
     if (typeof ip === 'string' && ip !== '' && !IPER_VALIDI[ip])
       throw new RangeError('ipercromasia non valida: ' + JSON.stringify(ip));
+  }
+
+  // Cellule uroteliali: 'adeguate' | 'scarse' | 'assenti' (assenti o non valutabili).
+  // Il vecchio campo booleano cellularitaAdeguata === false equivale a 'scarse'.
+  function statoUroteliali(input) {
+    if (input.celluleUroteliali) return input.celluleUroteliali;
+    return input.cellularitaAdeguata === false ? 'scarse' : 'adeguate';
   }
 
   // Soglia quantitativa ORIENTATIVA tra SHGUC e HGUC. Valori da TPS 1.0
@@ -128,12 +138,14 @@
     // francamente maligne rendono il campione diagnostico per definizione.
     if (!out.categoria) {
       var severo = input.oscuramento === 'severo';
-      var ipocellulare = input.cellularitaAdeguata === false;
-      if (severo || ipocellulare) {
+      var uro = statoUroteliali(input);
+      if (severo || uro !== 'adeguate') {
         out.categoria = 'NON_DIAGNOSTICO';
         out.motivazione.push(severo
           ? 'Valutazione compromessa da elementi oscuranti'
-          : 'Cellularità insufficiente per la valutazione');
+          : uro === 'assenti'
+            ? 'Cellule uroteliali assenti o non valutabili'
+            : 'Cellularità uroteliale insufficiente per la valutazione');
       }
     }
 
@@ -205,7 +217,7 @@
     return out;
   }
 
-  var api = { CATEGORIE: CATEGORIE, criteriLevel: criteriLevel, sogliaOrientativa: sogliaOrientativa, classify: classify };
+  var api = { CATEGORIE: CATEGORIE, criteriLevel: criteriLevel, statoUroteliali: statoUroteliali, sogliaOrientativa: sogliaOrientativa, classify: classify };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else { root.TPS = root.TPS || {}; for (var k in api) root.TPS[k] = api[k]; }

@@ -216,7 +216,7 @@ section('tps-data');
 check('etichetta campione spontanea', TPS_DATA.campioneEsteso.spontanea === 'urina spontanea');
 check('frase soglia alte vie presente', typeof TPS_DATA.fraseSogliaAlteVie === 'string' && /alte vie/i.test(TPS_DATA.fraseSogliaAlteVie));
 check('frase LGUN presente', /basso grado/i.test(TPS_DATA.fraseQualificatoreLGUN));
-check('frase cellularità insufficiente presente', /cellularità insufficiente/i.test(TPS_DATA.fraseNonDiagnosticoPerCellularita));
+check('frase cellularità insufficiente presente', /cellularità uroteliale insufficiente/i.test(TPS_DATA.fraseNonDiagnosticoPerCellularita));
 check('frase "valutabile con limitazioni" presente', /valutabile, con limitazioni/i.test(TPS_DATA.fraseValutabileConLimitazioni('sangue')));
 
 section('buildReferto');
@@ -273,14 +273,14 @@ check('H — non dice "Adeguato per la valutazione"', !/Adeguato per la valutazi
 // I — ipocellulare senza oscuranti → "non diagnostico per cellularità insufficiente"
 const iI = inp({ campione: 'spontanea', cellularitaAdeguata: false });
 const tI = buildReferto(iI, classify(iI), {});
-check('I — frase cellularità insufficiente', /Campione non diagnostico per cellularità insufficiente\./.test(tI));
+check('I — frase cellularità insufficiente', /Campione non diagnostico per cellularità uroteliale insufficiente\./.test(tI));
 check('I — non attribuisce a elementi oscuranti', !/non valutabile per elementi oscuranti/.test(tI));
 
 // I2 — ipocellulare + causa testuale ma oscuramento non severo → resta frase cellularità
 const iI2 = inp({ campione: 'spontanea', cellularitaAdeguata: false, oscuramento: 'moderato', oscuramentoCausa: 'flogosi' });
 const tI2 = buildReferto(iI2, classify(iI2), {});
 check('I2 — la causa testuale non dirotta un ND da ipocellularità',
-  /Campione non diagnostico per cellularità insufficiente\./.test(tI2));
+  /Campione non diagnostico per cellularità uroteliale insufficiente\./.test(tI2));
 
 // K — quadro citomorfologico: criteri e conteggio in frasi separate, N/C simbolico
 const iK = inp({ campione: 'spontanea', ncRatio: '>=0.7',
@@ -314,7 +314,7 @@ check('N — nessun quantificatore few/many su AUC', !/“(few|many)”/.test(tN
 const iJ = inp({ campione: 'spontanea', oscuramento: 'severo', oscuramentoCausa: 'sangue',
   ncRatio: '0.5-0.7', caratteri: { ipercromasia: true }, nCellule: 'sottoSoglia' });
 const tJ = buildReferto(iJ, classify(iJ), {});
-check('J — categoria ND nel testo', /NON DIAGNOSTICO\/INADEGUATO \(ND\) secondo The Paris System \(TPS\) 2022\./.test(tJ));
+check('J — categoria ND nel testo', /CAMPIONE INADEGUATO secondo The Paris System \(TPS\) 2022\./.test(tJ));
 check('J — adeguatezza "non valutabile per sangue"', /Campione non valutabile per sangue\./.test(tJ));
 
 // L — NHGUC semplice: riga categoria formattata secondo lo stile di reparto (Formato A)
@@ -492,7 +492,7 @@ section('0.3.4 — paragrafo citomorfologico coerente con i reperti');
   eq('a — ND oscuramento: solo adeguatezza', tA.split('\n')[0], 'Campione non valutabile per elementi oscuranti.');
   check('a — ND: nessun "esente da atipie"', !/esente/.test(tA));
   const iA2 = inp({ cellularitaAdeguata: false });
-  eq('a — ND ipocellulare: solo adeguatezza', buildReferto(iA2, classify(iA2), {}).split('\n')[0], 'Campione non diagnostico per cellularità insufficiente.');
+  eq('a — ND ipocellulare: solo adeguatezza', buildReferto(iA2, classify(iA2), {}).split('\n')[0], 'Campione non diagnostico per cellularità uroteliale insufficiente.');
   const iA3 = inp({ oscuramento: 'severo', oscuramentoCausa: 'sangue' });
   eq('a — ND con causa: niente "Fondo con" duplicato', buildReferto(iA3, classify(iA3), {}).split('\n')[0], 'Campione non valutabile per sangue.');
 
@@ -533,6 +533,41 @@ section('0.3.4 — paragrafo citomorfologico coerente con i reperti');
   eq('invariato — NHGUC senza popolazione', buildReferto(i0, classify(i0), {}).split('\n')[0], 'Non si osservano cellule uroteliali atipiche di rilievo.');
   const iMod = inp({ oscuramento: 'severo', oscuramentoCausa: 'sangue', ncRatio: '>=0.7', nCellule: 'sottoSoglia', caratteri: { ipercromasia: 'severa', cromatinaGrossolana: true } });
   check('invariato — SHGUC su oscuramento severo resta "limitato ma diagnostico"', /limitato da sangue, ma diagnostico/.test(buildReferto(iMod, classify(iMod), {})));
+}
+
+section('0.3.5 — cellule uroteliali esplicite, etichetta CAMPIONE INADEGUATO');
+{
+  const { statoUroteliali } = require('../classifier.js');
+  eq('default → adeguate', statoUroteliali({}), 'adeguate');
+  eq('legacy cellularitaAdeguata=false → scarse', statoUroteliali({ cellularitaAdeguata: false }), 'scarse');
+  eq('campo esplicito prevale', statoUroteliali({ celluleUroteliali: 'assenti', cellularitaAdeguata: true }), 'assenti');
+
+  eq('adeguate → NHGUC', classify(inp({ celluleUroteliali: 'adeguate' })).categoria, 'NHGUC');
+
+  const iSc = inp({ celluleUroteliali: 'scarse' });
+  const rSc = classify(iSc);
+  eq('scarse → ND', rSc.categoria, 'NON_DIAGNOSTICO');
+  eq('scarse → referto', buildReferto(iSc, rSc, {}),
+    'Campione non diagnostico per cellularità uroteliale insufficiente.\n\nCAMPIONE INADEGUATO secondo The Paris System (TPS) 2022.');
+
+  const iAs = inp({ celluleUroteliali: 'assenti' });
+  const rAs = classify(iAs);
+  eq('assenti → ND', rAs.categoria, 'NON_DIAGNOSTICO');
+  check('assenti → motivazione dedicata', rAs.motivazione.includes('Cellule uroteliali assenti o non valutabili'));
+  eq('assenti → referto', buildReferto(iAs, rAs, {}),
+    'Campione non diagnostico per assenza di cellule uroteliali valutabili.\n\nCAMPIONE INADEGUATO secondo The Paris System (TPS) 2022.');
+
+  const iOs = inp({ celluleUroteliali: 'assenti', oscuramento: 'severo', oscuramentoCausa: 'flogosi' });
+  eq('assenti + oscuramento severo → prevale la frase sugli oscuranti', buildReferto(iOs, classify(iOs), {}).split('\n')[0], 'Campione non valutabile per flogosi.');
+  check('oscuramento severo → etichetta CAMPIONE INADEGUATO', /^CAMPIONE INADEGUATO secondo/m.test(buildReferto(iOs, classify(iOs), {})));
+
+  eq('assenti + AUC morfologica → ND', classify(inp({ celluleUroteliali: 'assenti', ncRatio: '0.5-0.7', nCellule: 'sottoSoglia', caratteri: { ipercromasia: 'lieve' } })).categoria, 'NON_DIAGNOSTICO');
+  eq('scarse + criteri HGUC → resta HGUC', classify(inp({ celluleUroteliali: 'scarse', ncRatio: '>=0.7', nCellule: 'pariOSopraSoglia', caratteri: { ipercromasia: 'severa', membranaIrregolare: true } })).categoria, 'HGUC');
+  eq('assenti + criteri SHGUC → resta SHGUC', classify(inp({ celluleUroteliali: 'assenti', ncRatio: '>=0.7', nCellule: 'sottoSoglia', caratteri: { ipercromasia: 'severa', membranaIrregolare: true } })).categoria, 'SHGUC');
+  eq('assenti + altra neoplasia → ALTRE_NEOPLASIE', classify(inp({ celluleUroteliali: 'assenti', reperti: { nonUroteliale: true } })).categoria, 'ALTRE_NEOPLASIE');
+
+  let err = null; try { classify(inp({ celluleUroteliali: 'poche' })); } catch (e) { err = e; }
+  check('celluleUroteliali non valido → RangeError', err instanceof RangeError);
 }
 
 console.log(`\n${fail === 0 ? 'OK' : 'FALLITO'} — ${pass} pass, ${fail} fail`);

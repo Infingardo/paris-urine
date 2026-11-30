@@ -100,8 +100,9 @@
     if (result.categoria === 'NON_DIAGNOSTICO') {
       // "non valutabile per oscuranti" dipende SOLO da oscuramento === 'severo':
       // il testo libero in oscuramentoCausa non deve dirottare un ND da ipocellularità.
-      return severo
-        ? DATA.fraseNonValutabilePerOscuranti(causa)
+      if (severo) return DATA.fraseNonValutabilePerOscuranti(causa);
+      return input.celluleUroteliali === 'assenti'
+        ? DATA.fraseNonDiagnosticoPerAssenza
         : DATA.fraseNonDiagnosticoPerCellularita;
     }
     if (severo && (result.categoria === 'HGUC' || result.categoria === 'SHGUC')) {

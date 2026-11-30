@@ -5,9 +5,9 @@
     // Fonte unica della versione. Deve restare allineata a package.json, ai
     // parametri ?v= degli script in index.html e a VERSION in sw.js: il test
     // 'coerenza versione' in tests/run.mjs fallisce se divergono.
-    versione: '0.3.4',
+    versione: '0.3.5',
     categoriaEstesa: {
-      NON_DIAGNOSTICO: 'Non diagnostico/inadeguato (ND)',
+      NON_DIAGNOSTICO: 'Campione inadeguato',
       NHGUC: 'Negativo per carcinoma uroteliale di alto grado (NHGUC)',
       AUC: 'Cellule uroteliali atipiche (AUC)',
       SHGUC: 'Sospetto per carcinoma uroteliale di alto grado (SHGUC)',
@@ -41,7 +41,8 @@
     fraseNonValutabilePerOscuranti: function (causa) {
       return 'Campione non valutabile' + (causa ? ' per ' + causa : ' per elementi oscuranti') + '.';
     },
-    fraseNonDiagnosticoPerCellularita: 'Campione non diagnostico per cellularità insufficiente.',
+    fraseNonDiagnosticoPerCellularita: 'Campione non diagnostico per cellularità uroteliale insufficiente.',
+    fraseNonDiagnosticoPerAssenza: 'Campione non diagnostico per assenza di cellule uroteliali valutabili.',
     fraseLimitatoMaDiagnostico: function (causa) {
       return 'Campione limitato da ' + (causa || 'elementi oscuranti') +
         ', ma diagnostico per la presenza di cellule fortemente atipiche.';

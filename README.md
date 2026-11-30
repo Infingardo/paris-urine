@@ -32,6 +32,11 @@ Il paragrafo descrittivo del referto non nega più atipie inserite: nel non diag
 la frase di adeguatezza; nelle altre neoplasie si descrivono le cellule neoplastiche non uroteliali;
 in un NHGUC con criteri insufficienti per AUC si riportano i criteri osservati.
 
+La versione 0.3.5 rende esplicito il campione inadeguato: al posto della casella "Adeguatezza
+verificata" c'è la scelta "Cellule uroteliali: adeguate / scarse / assenti o non valutabili".
+Scarse o assenti danno campione inadeguato (salvo cellule SHGUC/HGUC), con frasi distinte nel
+referto; l'etichetta della categoria è ora "CAMPIONE INADEGUATO".
+
 ## Uso
 
 Aprire `index.html` in un browser (doppio clic) oppure installarla come PWA da
