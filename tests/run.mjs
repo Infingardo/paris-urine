@@ -832,6 +832,14 @@ section('0.3.8 — confondenti multipli; niente "possibile mimica" dopo ND');
   check('NHGUC manuale → messaggio "possibile mimica" presente (invariato)', /possibile mimica/.test(tN));
   check('AUC calcolato → messaggio "possibile mimica" presente (invariato)', /possibile mimica/.test(buildReferto(iP, rP, {})));
 
+  const svE = require('../referto.js').sceltaManualeValida;
+  const sE = { manualCategory: 'NON_DIAGNOSTICO', manualReason: 'polyomavirus/decoy cells ed effetto terapia', origine: 'AUC', alertTipo: 'confondente' };
+  check('scelta ND con entrambi i confondenti → valida', svE(sE, iE, rE));
+  const iE1 = inp({ ...auc, celluleUroteliali: 'scarse', reperti: { polyoma: true } });
+  check('tolto un confondente → scelta annullata', !svE(sE, iE1, classify(iE1)));
+  const iSH = inp({ ncRatio: '>=0.7', nCellule: 'sottoSoglia', caratteri: { ipercromasia: 'severa', membranaIrregolare: true }, reperti: { polyoma: true } });
+  check('SHGUC → AUC manuale: "possibile mimica" presente', /possibile mimica/.test(buildReferto(iSH, classify(iSH), { manualCategory: 'AUC', manualReason: 'polyomavirus/decoy cells' })));
+
   // copertura aggiuntiva chiesta dalla revisione
   const sv = require('../referto.js').sceltaManualeValida;
   const iA = inp({ ...auc, reperti: { polyoma: true } });
