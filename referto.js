@@ -28,7 +28,7 @@
     return (list.length === 1 ? 'si osserva ' : 'si osservano ') + join(list);
   }
 
-  function paragrafoCitomorfologico(input, result) {
+  function paragrafoCitomorfologico(input, result, categoriaFinale) {
     // (a) Non diagnostico: nessuna descrizione citomorfologica. Un campione
     // dichiarato non valutabile non puo' essere descritto come privo di atipie;
     // resta solo la frase di adeguatezza.
@@ -65,7 +65,14 @@
     var atipica = asseAltoGrado || categoria === 'AUC';
     var crit = frasiCaratteri(input.caratteri);
 
-    if (atipica) {
+    // Riclassificata a mano sotto AUC (NHGUC o ND): la popolazione non e' piu'
+    // "atipica" per il citopatologo; la descrizione non deve smentire la diagnosi.
+    var declassata = atipica && (categoriaFinale === 'NHGUC' || categoriaFinale === 'NON_DIAGNOSTICO');
+    if (declassata) {
+      righe.push('Popolazione uroteliale con alterazioni morfologiche (rapporto N/C ' +
+        DATA.ncLabel[input.ncRatio || '<0.5'] + ')' +
+        (crit.length ? '; ' + siOsserva(crit) : '') + '.');
+    } else if (atipica) {
       righe.push('Popolazione uroteliale atipica con rapporto N/C ' +
         DATA.ncLabel[input.ncRatio || '<0.5'] +
         (crit.length ? '; ' + siOsserva(crit) : ' senza atipie nucleari di rilievo') + '.');
@@ -98,6 +105,8 @@
   // linguaggio da SHGUC/HGUC e non puo' stare sopra un AUC (indicazione di Filippo).
   function fraseAdeguatezza(input, result, categoriaFinale) {
     var cat = categoriaFinale || result.categoria;
+    // ND per riclassificazione manuale: l'inadeguatezza e' spiegata in Nota.
+    if (cat === 'NON_DIAGNOSTICO' && result.categoria !== 'NON_DIAGNOSTICO') return '';
     var causa = input.oscuramentoCausa || '';
     var severo = input.oscuramento === 'severo';
 
@@ -140,6 +149,21 @@
     return '';
   }
 
+  // Nota esplicativa per AUC riclassificato a mano in ND (confondente su campione
+  // inadeguato): causa delle alterazioni + limite di adeguatezza, con grado e causa.
+  function fraseInadeguatoDaConfondente(input) {
+    var rep = input.reperti || {};
+    var causa = rep.polyoma ? 'effetto citopatico da polyomavirus (decoy cells)'
+      : rep.effettoTerapia ? 'effetto terapia' : 'criteri insufficienti per AUC';
+    var limiti = [];
+    var uro = input.celluleUroteliali;
+    if (uro === 'scarse' || uro === 'assenti' || (!uro && input.cellularitaAdeguata === false))
+      limiti.push('cellularità uroteliale ridotta');
+    if (input.oscuramento === 'severo')
+      limiti.push('oscuramento severo' + (input.oscuramentoCausa ? ' da ' + input.oscuramentoCausa : ''));
+    return DATA.fraseRiclassificaInadeguato(causa, join(limiti) || 'limiti di adeguatezza');
+  }
+
   // "Possibile carcinoma di alto grado, origine da definire" e categoria FINALE
   // (calcolata o manuale) SHGUC/HGUC → la nota di correlazione va nel referto.
   function possibileCoerente(input, categoria) {
@@ -155,7 +179,7 @@
 
     var L = [];
     var adeguatezza = fraseAdeguatezza(input, result, categoriaEffettiva);
-    var quadro = paragrafoCitomorfologico(input, result);
+    var quadro = paragrafoCitomorfologico(input, result, categoriaEffettiva);
     L.push([adeguatezza, quadro].filter(Boolean).join(' '));
     L.push('');
 
@@ -187,6 +211,7 @@
         DATA.categoriaEstesa[result.categoria] || result.categoria,
         DATA.categoriaEstesa[manual] || manual,
         scelte.manualReason));
+      if (manual === 'NON_DIAGNOSTICO') note.push(fraseInadeguatoDaConfondente(input));
     }
     if (input.campione === 'alteVie') note.push(DATA.fraseSogliaAlteVie);
 

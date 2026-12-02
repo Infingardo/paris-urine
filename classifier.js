@@ -67,6 +67,12 @@
     return (input.reperti && input.reperti.nonUroteliale) ? 'si' : 'no';
   }
 
+  // Criteri di adeguatezza non soddisfatti (oscuramento severo o cellule uroteliali
+  // scarse/assenti): rilevanti solo in assenza di atipie (regola 4).
+  function campioneInadeguato(input) {
+    return input.oscuramento === 'severo' || statoUroteliali(input) !== 'adeguate';
+  }
+
   // Soglia quantitativa ORIENTATIVA tra SHGUC e HGUC. Valori da TPS 1.0
   // (5–10 cellule basse vie, >=10 alte vie); TPS 2.0 riconosce dati insufficienti
   // e non impone un cutoff rigido. Usata solo per testi di aiuto, mai per classificare.
@@ -131,7 +137,7 @@
     // Criteri di adeguatezza (usati dalla regola 4, solo in assenza di atipie).
     var severo = input.oscuramento === 'severo';
     var uro = statoUroteliali(input);
-    var inadeguato = severo || uro !== 'adeguate';
+    var inadeguato = campioneInadeguato(input);
 
     // Senza popolazione atipica (nCellule = 0) i rami di alto grado e AUC non si applicano.
     var popolazioneAtipica = nCel !== '0';
@@ -225,8 +231,13 @@
         tipo: 'confondente',
         messaggio: 'Polyomavirus/decoy cells o effetto terapia segnalati: possibile mimica di HGUC. ' +
                    'Il confondente può coesistere con un carcinoma vero.',
-        // Un gradino sotto la categoria proposta; mai automatico.
-        azioneSuggerita: out.categoria === 'HGUC' ? 'SHGUC' : (out.categoria === 'SHGUC' ? 'AUC' : 'NHGUC')
+        // Un gradino sotto la categoria proposta; mai automatico. Da AUC il gradino
+        // sotto e' NHGUC solo se il campione soddisfa i criteri di adeguatezza: se le
+        // atipie sono riferite al confondente si torna al secondo nodo dell'algoritmo
+        // TPS 2.0 (cap. 2, Fig. 2.1) e un campione inadeguato non valida un negativo
+        // → ND (indicazione di Filippo).
+        azioneSuggerita: out.categoria === 'HGUC' ? 'SHGUC' : (out.categoria === 'SHGUC' ? 'AUC'
+          : (campioneInadeguato(input) ? 'NON_DIAGNOSTICO' : 'NHGUC'))
       });
     }
 

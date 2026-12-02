@@ -762,6 +762,52 @@ section('0.3.7 — regola di adeguatezza TPS 2.0 (cap. 2, Fig. 2.1)');
   check('N/C alto isolato senza inadeguatezza → promemoria presente', classify(inp({ ncRatio: '>=0.7', nCellule: 'sottoSoglia' })).promemoria.some(p => /N\/C elevato isolato/.test(p)));
 }
 
+section('0.3.7 — confondente su AUC inadeguato → ND (TPS 2.0, Fig. 2.1)');
+{
+  const auc = { ncRatio: '0.5-0.7', nCellule: 'sottoSoglia', caratteri: { ipercromasia: 'lieve' } };
+  const az = i => classify(i).alert.find(a => a.tipo === 'confondente').azioneSuggerita;
+  const SCUSA = 'Le alterazioni citologiche osservate sono riferibili a ';
+
+  eq('AUC adeguato + polyoma → propone NHGUC (invariato)', az(inp({ ...auc, reperti: { polyoma: true } })), 'NHGUC');
+  eq('AUC + scarse + polyoma → propone ND', az(inp({ ...auc, celluleUroteliali: 'scarse', reperti: { polyoma: true } })), 'NON_DIAGNOSTICO');
+  eq('AUC + oscuramento severo + terapia → propone ND', az(inp({ ...auc, oscuramento: 'severo', reperti: { effettoTerapia: true } })), 'NON_DIAGNOSTICO');
+  eq('AUC + legacy cellularitaAdeguata=false → propone ND', az(inp({ ...auc, cellularitaAdeguata: false, reperti: { polyoma: true } })), 'NON_DIAGNOSTICO');
+  eq('AUC + oscuramento moderato + polyoma → propone NHGUC', az(inp({ ...auc, oscuramento: 'moderato', reperti: { polyoma: true } })), 'NHGUC');
+  eq('SHGUC + scarse + polyoma → propone AUC (invariato)', az(inp({ ncRatio: '>=0.7', nCellule: 'sottoSoglia', caratteri: { ipercromasia: 'severa', membranaIrregolare: true }, celluleUroteliali: 'scarse', reperti: { polyoma: true } })), 'AUC');
+  eq('HGUC + oscuramento severo + polyoma → propone SHGUC (invariato)', az(inp({ ncRatio: '>=0.7', nCellule: 'pariOSopraSoglia', caratteri: { ipercromasia: 'severa', membranaIrregolare: true }, oscuramento: 'severo', reperti: { polyoma: true } })), 'SHGUC');
+
+  // referto AUC → ND manuale, cellule scarse + polyoma
+  const iP = inp({ ...auc, celluleUroteliali: 'scarse', reperti: { polyoma: true } });
+  const rP = classify(iP);
+  const sP = { manualCategory: 'NON_DIAGNOSTICO', manualReason: 'polyomavirus/decoy cells' };
+  check('scelta ND manuale valida', require('../referto.js').sceltaManualeValida({ ...sP, origine: 'AUC', alertTipo: 'confondente' }, iP, rP));
+  const tP = buildReferto(iP, rP, sP);
+  eq('ND manuale → prima riga descrittiva neutra', tP.split('\n')[0], 'Popolazione uroteliale con alterazioni morfologiche (rapporto N/C 0,5–0,7); si osserva ipercromasia lieve-moderata.');
+  check('ND manuale → riga categoria CAMPIONE INADEGUATO', /^CAMPIONE INADEGUATO secondo/m.test(tP));
+  check('ND manuale → nessun "atipica"', !/atipica/.test(tP.split('\n')[0]));
+  check('ND manuale → nota esplicativa polyoma + cellularità',
+    tP.includes(SCUSA + 'effetto citopatico da polyomavirus (decoy cells); tuttavia, per cellularità uroteliale ridotta, il campione risulta inadeguato per escludere un carcinoma uroteliale di alto grado.'));
+  check('ND manuale → nota di tracciatura presente', /riclassificata manualmente in Campione inadeguato per la presenza di polyomavirus\/decoy cells/.test(tP));
+  check('ND manuale → nessuna frase "Adeguato (" né "Valutabile"', !/Adeguato \(|Valutabile/.test(tP));
+
+  // terapia + oscuramento severo da sangue + cellule scarse
+  const iT = inp({ ...auc, celluleUroteliali: 'scarse', oscuramento: 'severo', oscuramentoCausa: 'sangue', reperti: { effettoTerapia: true } });
+  const tT = buildReferto(iT, classify(iT), { manualCategory: 'NON_DIAGNOSTICO', manualReason: 'effetto terapia' });
+  check('ND manuale → terapia, cellularità e oscuramento severo da sangue',
+    tT.includes(SCUSA + 'effetto terapia; tuttavia, per cellularità uroteliale ridotta e oscuramento severo da sangue, il campione risulta inadeguato'));
+
+  // AUC adeguato → NHGUC manuale: descrizione neutra, nessuna nota di inadeguatezza
+  const iN = inp({ ...auc, reperti: { polyoma: true } });
+  const tN = buildReferto(iN, classify(iN), { manualCategory: 'NHGUC', manualReason: 'polyomavirus/decoy cells' });
+  eq('NHGUC manuale → prima riga neutra', tN.split('\n')[0], 'Popolazione uroteliale con alterazioni morfologiche (rapporto N/C 0,5–0,7); si osserva ipercromasia lieve-moderata.');
+  check('NHGUC manuale → nessuna nota di inadeguatezza', !tN.includes('risulta inadeguato'));
+
+  // invariati: SHGUC → AUC manuale resta "atipica"; AUC senza riclassificazione resta "atipica"
+  const iS = inp({ ncRatio: '>=0.7', nCellule: 'sottoSoglia', caratteri: { ipercromasia: 'severa', membranaIrregolare: true }, reperti: { polyoma: true } });
+  check('SHGUC → AUC manuale: "Popolazione uroteliale atipica"', /Popolazione uroteliale atipica/.test(buildReferto(iS, classify(iS), { manualCategory: 'AUC', manualReason: 'polyomavirus/decoy cells' })));
+  check('AUC calcolato: "Popolazione uroteliale atipica"', /Popolazione uroteliale atipica/.test(buildReferto(iP, rP, {})));
+}
+
 console.log(`\n${fail === 0 ? 'OK' : 'FALLITO'} — ${pass} pass, ${fail} fail`);
 if (failures.length) { console.log('\nFallimenti:'); failures.forEach(f => console.log('  ✗ ' + f)); }
 process.exit(fail === 0 ? 0 : 1);

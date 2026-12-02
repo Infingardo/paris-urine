@@ -69,6 +69,12 @@
       criteriParziali: 'atipia ritenuta marcata alla revisione',
       confondente: 'confondente morfologico'
     },
+    // Riclassificazione manuale AUC → ND: le atipie sono riferite al confondente e il
+    // campione non soddisfa i criteri di adeguatezza per un negativo (TPS 2.0, Fig. 2.1).
+    fraseRiclassificaInadeguato: function (causaAlterazioni, limite) {
+      return 'Le alterazioni citologiche osservate sono riferibili a ' + causaAlterazioni +
+        '; tuttavia, per ' + limite + ', il campione risulta inadeguato per escludere un carcinoma uroteliale di alto grado.';
+    },
     fraseRiclassificaManuale: function (morfologicaEstesa, sceltaEstesa, motivo) {
       return 'Su valutazione del citopatologo la categoria morfologica ' + morfologicaEstesa +
         ' è stata riclassificata manualmente in ' + sceltaEstesa +

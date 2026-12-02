@@ -171,7 +171,8 @@
       if (a.azioneSuggerita && !stato.manualCategory) {
         var motivo = TPS.motivoRiclassifica(a, input);
         var btn = document.createElement('button');
-        btn.textContent = 'Riclassifica manualmente come ' + a.azioneSuggerita +
+        btn.textContent = 'Riclassifica manualmente come ' +
+          (a.azioneSuggerita === 'NON_DIAGNOSTICO' ? 'Non diagnostico (ND)' : a.azioneSuggerita) +
           (motivo ? ' — ' + motivo : '');
         btn.addEventListener('click', function () {
           stato.manualCategory = a.azioneSuggerita;

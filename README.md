@@ -57,6 +57,10 @@ Adeguatezza secondo TPS 2.0 (cap. 2, Fig. 2.1): un campione con cellule atipiche
 maligne (AUC incluso) è adeguato per definizione; fino alla 0.3.6 un AUC con cellule scarse o
 oscuramento severo diventava inadeguato. "Cellule uroteliali = Assenti" azzera e disattiva i campi
 di atipia uroteliale (combinazione impossibile, rifiutata anche dal classificatore).
+Se un AUC su campione inadeguato viene riferito a un confondente (polyomavirus, effetto terapia),
+il pulsante propone "Non diagnostico (ND)" invece di NHGUC: senza atipie si torna ai criteri di
+adeguatezza. Il referto spiega il motivo in Nota; dopo una riclassificazione a NHGUC o ND la
+prima riga descrive una "popolazione uroteliale con alterazioni morfologiche", non "atipica".
 
 ## Uso
 
