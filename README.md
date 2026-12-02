@@ -34,7 +34,7 @@ in un NHGUC con criteri insufficienti per AUC si riportano i criteri osservati.
 
 La versione 0.3.5 rende esplicito il campione inadeguato: al posto della casella "Adeguatezza
 verificata" c'è la scelta "Cellule uroteliali: adeguate / scarse / assenti o non valutabili".
-Scarse o assenti danno campione inadeguato (salvo cellule SHGUC/HGUC), con frasi distinte nel
+Scarse o assenti danno campione inadeguato (in assenza di cellule atipiche: vedi 0.3.7), con frasi distinte nel
 referto; l'etichetta della categoria è ora "CAMPIONE INADEGUATO".
 
 La versione 0.3.6 sostituisce la casella "Neoplasia non uroteliale" con tre voci: No; Possibile
@@ -43,6 +43,24 @@ consiglia correlazione con storia clinica e imaging; se i criteri non raggiungon
 un avviso solo a schermo); Sì (morfologia non uroteliale → Altra neoplasia). Con oscuramento
 severo una neoplasia non uroteliale è "limitato, ma diagnostico". Scrivere il tipo di neoplasia
 con la scelta su "No" la porta a "Sì".
+
+La versione 0.3.7: con cellule uroteliali scarse o assenti ma categoria SHGUC/HGUC il referto
+dice "Campione a cellularità ridotta, ma diagnostico per la presenza di cellule fortemente
+atipiche."; "assenti" con cellule diagnostiche numerose dà un avviso a schermo. Il referto
+modificato a mano non viene più sovrascritto in silenzio (avviso e pulsante "Rigenera"); le
+correzioni automatiche dei campi sono segnalate; il service worker non mette in cache pagine
+d'errore; il pannello dei criteri chiuso non riceve il focus.
+La frase di adeguatezza segue la categoria finale (anche manuale); un AUC con cellularità ridotta
+o oscuramento è "Adeguato (…, ma diagnostico per la presenza di cellule uroteliali atipiche)".
+Il pannello dei criteri non limita più LGUN alle urine spontanee.
+Adeguatezza secondo TPS 2.0 (cap. 2, Fig. 2.1): un campione con cellule atipiche, sospette o
+maligne (AUC incluso) è adeguato per definizione; fino alla 0.3.6 un AUC con cellule scarse o
+oscuramento severo diventava inadeguato. "Cellule uroteliali = Assenti" azzera e disattiva i campi
+di atipia uroteliale (combinazione impossibile, rifiutata anche dal classificatore).
+Se un AUC su campione inadeguato viene riferito a un confondente (polyomavirus, effetto terapia),
+il pulsante propone "Non diagnostico (ND)" invece di NHGUC: senza atipie si torna ai criteri di
+adeguatezza. Il referto spiega il motivo in Nota; dopo una riclassificazione a NHGUC o ND la
+prima riga descrive una "popolazione uroteliale con alterazioni morfologiche", non "atipica".
 
 ## Uso
 

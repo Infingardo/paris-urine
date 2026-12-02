@@ -28,7 +28,7 @@
     return (list.length === 1 ? 'si osserva ' : 'si osservano ') + join(list);
   }
 
-  function paragrafoCitomorfologico(input, result) {
+  function paragrafoCitomorfologico(input, result, categoriaFinale) {
     // (a) Non diagnostico: nessuna descrizione citomorfologica. Un campione
     // dichiarato non valutabile non puo' essere descritto come privo di atipie;
     // resta solo la frase di adeguatezza.
@@ -65,7 +65,14 @@
     var atipica = asseAltoGrado || categoria === 'AUC';
     var crit = frasiCaratteri(input.caratteri);
 
-    if (atipica) {
+    // Riclassificata a mano sotto AUC (NHGUC o ND): la popolazione non e' piu'
+    // "atipica" per il citopatologo; la descrizione non deve smentire la diagnosi.
+    var declassata = atipica && (categoriaFinale === 'NHGUC' || categoriaFinale === 'NON_DIAGNOSTICO');
+    if (declassata) {
+      righe.push('Popolazione uroteliale con alterazioni morfologiche (rapporto N/C ' +
+        DATA.ncLabel[input.ncRatio || '<0.5'] + ')' +
+        (crit.length ? '; ' + siOsserva(crit) : '') + '.');
+    } else if (atipica) {
       righe.push('Popolazione uroteliale atipica con rapporto N/C ' +
         DATA.ncLabel[input.ncRatio || '<0.5'] +
         (crit.length ? '; ' + siOsserva(crit) : ' senza atipie nucleari di rilievo') + '.');
@@ -90,10 +97,16 @@
     return righe.join(' ');
   }
 
-  // Dipende da cellularità, oscuramento e categoria FINALE del classificatore.
-  // Dopo la regola 4, un campione severamente oscurato o ipocellulare è già
-  // NON_DIAGNOSTICO salvo cellule SHGUC/HGUC: qui distinguiamo solo la formulazione.
-  function fraseAdeguatezza(input, result) {
+  // Dipende da cellularità, oscuramento e categoria FINALE. Dopo la regola 4 un
+  // campione severamente oscurato o ipocellulare è NON_DIAGNOSTICO solo se privo di
+  // cellule atipiche (AUC, SHGUC, HGUC, altre neoplasie): qui si sceglie la formulazione.
+  // categoriaFinale: categoria dopo l'eventuale riclassificazione manuale. Le frasi
+  // "ma diagnostico" seguono la categoria FINALE: "cellule fortemente atipiche" e'
+  // linguaggio da SHGUC/HGUC e non puo' stare sopra un AUC (indicazione di Filippo).
+  function fraseAdeguatezza(input, result, categoriaFinale) {
+    var cat = categoriaFinale || result.categoria;
+    // ND per riclassificazione manuale: l'inadeguatezza e' spiegata in Nota.
+    if (cat === 'NON_DIAGNOSTICO' && result.categoria !== 'NON_DIAGNOSTICO') return '';
     var causa = input.oscuramentoCausa || '';
     var severo = input.oscuramento === 'severo';
 
@@ -105,15 +118,50 @@
         ? DATA.fraseNonDiagnosticoPerAssenza
         : DATA.fraseNonDiagnosticoPerCellularita;
     }
-    if (severo && (result.categoria === 'HGUC' || result.categoria === 'SHGUC')) {
+    if (severo && (cat === 'HGUC' || cat === 'SHGUC')) {
       return DATA.fraseLimitatoMaDiagnostico(causa);
     }
-    if (severo && result.categoria === 'ALTRE_NEOPLASIE') {
+    if (severo && cat === 'ALTRE_NEOPLASIE') {
       return DATA.fraseLimitatoMaDiagnosticoNeoplastico(causa);
+    }
+    // Cellule uroteliali scarse o assenti, ma SHGUC/HGUC: il campione resta diagnostico
+    // e va detto. L'oscuramento severo (sopra) ha la precedenza; questa frase la ha
+    // su "valutabile con limitazioni" da oscuramento moderato.
+    var uroRidotte = input.celluleUroteliali === 'scarse' || input.celluleUroteliali === 'assenti' ||
+      (!input.celluleUroteliali && input.cellularitaAdeguata === false);
+    if (uroRidotte && (cat === 'HGUC' || cat === 'SHGUC')) {
+      return DATA.fraseCellularitaRidottaMaDiagnostico;
+    }
+    // AUC con cellularita' ridotta e/o oscuramento severo: un campione con cellule
+    // atipiche e' adeguato per definizione (TPS 2.0, cap. 2, Fig. 2.1; vedi regola 4
+    // in classifier.js). La frase riporta grado e causa effettivi dell'oscuramento;
+    // l'oscuramento moderato compare solo insieme alla cellularita' ridotta, da solo
+    // resta "Valutabile, con limitazioni".
+    if (cat === 'AUC' && (uroRidotte || severo)) {
+      var limiti = [];
+      if (uroRidotte) limiti.push('cellularità ridotta');
+      if (severo || input.oscuramento === 'moderato')
+        limiti.push('oscuramento ' + (severo ? 'severo' : 'moderato') + (causa ? ' da ' + causa : ''));
+      return DATA.fraseAdeguatoAUC(limiti.join(' e '));
     }
     if (input.oscuramento === 'moderato') return DATA.fraseValutabileConLimitazioni(causa);
     // Nessuna limitazione: l'adeguatezza non va dichiarata esplicitamente (stile referto interno).
     return '';
+  }
+
+  // Nota esplicativa per AUC riclassificato a mano in ND (confondente su campione
+  // inadeguato): causa delle alterazioni + limite di adeguatezza, con grado e causa.
+  function fraseInadeguatoDaConfondente(input) {
+    var rep = input.reperti || {};
+    var causa = rep.polyoma ? 'effetto citopatico da polyomavirus (decoy cells)'
+      : rep.effettoTerapia ? 'effetto terapia' : 'criteri insufficienti per AUC';
+    var limiti = [];
+    var uro = input.celluleUroteliali;
+    if (uro === 'scarse' || uro === 'assenti' || (!uro && input.cellularitaAdeguata === false))
+      limiti.push('cellularità uroteliale ridotta');
+    if (input.oscuramento === 'severo')
+      limiti.push('oscuramento severo' + (input.oscuramentoCausa ? ' da ' + input.oscuramentoCausa : ''));
+    return DATA.fraseRiclassificaInadeguato(causa, join(limiti) || 'limiti di adeguatezza');
   }
 
   // "Possibile carcinoma di alto grado, origine da definire" e categoria FINALE
@@ -130,8 +178,8 @@
     var applicaLGUN = scelte.applicaLGUN !== false;
 
     var L = [];
-    var adeguatezza = fraseAdeguatezza(input, result);
-    var quadro = paragrafoCitomorfologico(input, result);
+    var adeguatezza = fraseAdeguatezza(input, result, categoriaEffettiva);
+    var quadro = paragrafoCitomorfologico(input, result, categoriaEffettiva);
     L.push([adeguatezza, quadro].filter(Boolean).join(' '));
     L.push('');
 
@@ -163,6 +211,7 @@
         DATA.categoriaEstesa[result.categoria] || result.categoria,
         DATA.categoriaEstesa[manual] || manual,
         scelte.manualReason));
+      if (manual === 'NON_DIAGNOSTICO') note.push(fraseInadeguatoDaConfondente(input));
     }
     if (input.campione === 'alteVie') note.push(DATA.fraseSogliaAlteVie);
 

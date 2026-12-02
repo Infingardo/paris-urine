@@ -89,7 +89,7 @@ textarea#referto{width:100%;min-height:280px;font-family:ui-monospace,Menlo,Cons
         <option value="scarse">Scarse — cellularità insufficiente</option>
         <option value="assenti">Assenti o non valutabili</option>
       </select>
-      <div class="hint">Scarse o assenti → campione inadeguato, salvo cellule SHGUC/HGUC.</div>
+      <div class="hint">Senza cellule atipiche, scarse o assenti → campione inadeguato. Con cellule atipiche, sospette o maligne (AUC o superiore, altre neoplasie) il campione è adeguato per definizione (TPS 2.0). “Assenti” disattiva i campi di atipia uroteliale, salvo neoplasia non uroteliale “Sì”.</div>
     </div>
 
     <div class="field">
@@ -141,6 +141,7 @@ textarea#referto{width:100%;min-height:280px;font-family:ui-monospace,Menlo,Cons
         <option value="pariOSopraSoglia">Pari o sopra la soglia quantitativa per HGUC</option>
       </select>
       <div class="hint" id="hint-soglia"></div>
+      <div class="alert" id="avviso-vincoli" role="status" hidden></div>
     </div>
     <div class="field checks">
       <label><input type="checkbox" id="celluleDegenerate"> Cellule diagnostiche degenerate / preservazione subottimale</label>
@@ -180,6 +181,10 @@ textarea#referto{width:100%;min-height:280px;font-family:ui-monospace,Menlo,Cons
     <div id="risultato-promemoria"></div>
 
     <h2 style="margin-top:14px">Referto</h2>
+    <div id="avviso-referto" class="alert" role="status" hidden>
+      Il referto è stato modificato a mano: le ultime modifiche ai reperti <b>non</b> sono state applicate.
+      <br><button id="btn-rigenera">Rigenera il referto (perde le modifiche manuali)</button>
+    </div>
     <textarea id="referto" spellcheck="false"></textarea>
     <div class="row">
       <button class="primary" id="btn-copia">Copia negli appunti</button>
@@ -193,14 +198,14 @@ textarea#referto{width:100%;min-height:280px;font-family:ui-monospace,Menlo,Cons
   </section>
 </div>
 
-<aside class="bigino" id="bigino" aria-hidden="true">
+<aside class="bigino" id="bigino" aria-hidden="true" inert>
   <button class="close" id="btn-bigino-close" title="Chiudi">✕</button>
   <h3>Criteri — Sistema di Parigi (TPS 2022)</h3>
 
   <h4>Categorie</h4>
   <dl>
     <dt>ND — Campione inadeguato</dt>
-    <dd>Campione non valutabile per oscuramento severo, cellule uroteliali scarse o assenti/non valutabili, in assenza di cellule francamente maligne.</dd>
+    <dd>Solo in assenza di cellule atipiche, sospette o maligne: oscuramento severo, cellule uroteliali scarse o assenti/non valutabili. Se oscuramento o degenerazione impediscono di dire se le cellule siano atipiche, non si seleziona AUC e il caso resta ND.</dd>
     <dt>NHGUC — Negativo per alto grado</dt>
     <dd>Assenza di criteri per AUC o categoria superiore. Include quadri reattivi, litiasici, post-terapia, virali.</dd>
     <dt>AUC — Cellule uroteliali atipiche</dt>
@@ -212,7 +217,7 @@ textarea#referto{width:100%;min-height:280px;font-family:ui-monospace,Menlo,Cons
     <dt>Altre neoplasie</dt>
     <dd>Cellule non uroteliali maligne (squamose, ghiandolari, piccole cellule, metastasi). Se il quadro è di carcinoma di alto grado ma l’origine non uroteliale non è escludibile, la categoria segue i criteri uroteliali con nota di correlazione clinico-radiologica.</dd>
     <dt>Qualificatore LGUN</dt>
-    <dd>Frammenti papillari con asse fibrovascolare in campione spontaneo; diagnosi definitiva istologica.</dd>
+    <dd>Diagnosi di secondo livello entro NHGUC: frammenti papillari con autentico asse fibrovascolare, senza atipie di alto grado. Vale per qualsiasi tipo di campione, anzi è più frequente negli strumentali, dove va distinta dai cluster pseudopapillari benigni da trauma meccanico. Diagnosi definitiva istologica.</dd>
   </dl>
 
   <h4>Criteri nucleari (HGUC / SHGUC)</h4>
@@ -228,17 +233,17 @@ textarea#referto{width:100%;min-height:280px;font-family:ui-monospace,Menlo,Cons
 
   <h4>Adeguatezza</h4>
   <p>TPS 2.0 propone criteri orientativi: urine spontanee &gt;25 mL (ThinPrep) o &gt;30 mL (SurePath); campioni strumentati &gt;20 cellule uroteliali/10 HPF, 10–20 limitati, &lt;10 non diagnostici.</p>
-  <p>La presenza di cellule francamente sospette o maligne, con criteri SHGUC/HGUC, rende il campione diagnostico per quella categoria anche se limitato. Atipie minori / AUC <b>non</b> superano automaticamente una grave inadeguatezza del campione.</p>
+  <p>Primo nodo dell’algoritmo di adeguatezza (TPS 2.0, cap. 2, Fig. 2.1): ci sono cellule atipiche, sospette o maligne? Se sì (AUC, SHGUC, HGUC, altre neoplasie) il campione è <b>adeguato per definizione</b>, qualunque siano volume, cellularità o oscuramento. Solo in assenza di atipie i criteri quantitativi separano NHGUC da ND.</p>
 
   <h4>Fattori confondenti</h4>
   <p>Polyomavirus / decoy cells ed effetto terapia (BCG, chemio, RT) mimano l'HGUC; la litiasi dà atipie reattive.</p>
   <p>Non declassano automaticamente: generano un avviso. L'eventuale riclassificazione è scelta esplicita del citopatologo.</p>
 </aside>
 
-<script src="tps-data.js?v=0.3.6"></script>
-<script src="classifier.js?v=0.3.6"></script>
-<script src="referto.js?v=0.3.6"></script>
-<script src="app.js?v=0.3.6"></script>
+<script src="tps-data.js?v=0.3.7"></script>
+<script src="classifier.js?v=0.3.7"></script>
+<script src="referto.js?v=0.3.7"></script>
+<script src="app.js?v=0.3.7"></script>
 <script>
 // Registra il SW solo come app autonoma: non in anteprime/iframe e solo su https o localhost.
 var swConsentito = 'serviceWorker' in navigator &&

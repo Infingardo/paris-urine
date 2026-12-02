@@ -5,7 +5,7 @@
     // Fonte unica della versione. Deve restare allineata a package.json, ai
     // parametri ?v= degli script in index.html e a VERSION in sw.js: il test
     // 'coerenza versione' in tests/run.mjs fallisce se divergono.
-    versione: '0.3.6',
+    versione: '0.3.7',
     categoriaEstesa: {
       NON_DIAGNOSTICO: 'Campione inadeguato',
       NHGUC: 'Negativo per carcinoma uroteliale di alto grado (NHGUC)',
@@ -54,6 +54,10 @@
       return 'Campione limitato da ' + (causa || 'elementi oscuranti') +
         ', ma diagnostico per la presenza di cellule neoplastiche.';
     },
+    fraseCellularitaRidottaMaDiagnostico: 'Campione a cellularità ridotta, ma diagnostico per la presenza di cellule fortemente atipiche.',
+    fraseAdeguatoAUC: function (limiti) {
+      return 'Adeguato (' + limiti + ', ma diagnostico per la presenza di cellule uroteliali atipiche).';
+    },
     fraseValutabileConLimitazioni: function (causa) {
       return 'Valutabile, con limitazioni' + (causa ? ' (' + causa + ')' : '') + '.';
     },
@@ -64,6 +68,12 @@
     motivoAlert: {
       criteriParziali: 'atipia ritenuta marcata alla revisione',
       confondente: 'confondente morfologico'
+    },
+    // Riclassificazione manuale AUC → ND: le atipie sono riferite al confondente e il
+    // campione non soddisfa i criteri di adeguatezza per un negativo (TPS 2.0, Fig. 2.1).
+    fraseRiclassificaInadeguato: function (causaAlterazioni, limite) {
+      return 'Le alterazioni citologiche osservate sono riferibili a ' + causaAlterazioni +
+        '; tuttavia, per ' + limite + ', il campione risulta inadeguato per escludere un carcinoma uroteliale di alto grado.';
     },
     fraseRiclassificaManuale: function (morfologicaEstesa, sceltaEstesa, motivo) {
       return 'Su valutazione del citopatologo la categoria morfologica ' + morfologicaEstesa +
