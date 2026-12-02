@@ -626,6 +626,39 @@ section('0.3.6 — neoplasia non uroteliale a tre voci');
 
   let err = null; try { classify(inp({ neoplasiaNonUroteliale: 'forse' })); } catch (e) { err = e; }
   check('neoplasiaNonUroteliale non valido → RangeError', err instanceof RangeError);
+
+  // la nota segue la categoria FINALE, anche manuale
+  const { possibileCoerente } = require('../referto.js');
+  const iUp = inp({ ncRatio: '>=0.7', nCellule: 'pariOSopraSoglia', caratteri: { ipercromasia: 'lieve' }, neoplasiaNonUroteliale: 'possibile' });
+  const rUp = classify(iUp);
+  eq('possibile + ipercromasia lieve a N/C≥0.7 → AUC', rUp.categoria, 'AUC');
+  check('…con alert criteriParziali verso SHGUC', rUp.alert.some(a => a.tipo === 'criteriParziali' && a.azioneSuggerita === 'SHGUC'));
+  check('AUC senza riclassificazione → niente nota', !buildReferto(iUp, rUp, {}).includes(NOTA_POSS));
+  const tUp = buildReferto(iUp, rUp, { manualCategory: 'SHGUC', manualReason: TPS_DATA.motivoAlert.criteriParziali });
+  check('riclassificato a mano AUC → SHGUC → nota presente', tUp.includes(NOTA_POSS));
+  check('…e la riga categoria è SHGUC', /^SOSPETTO PER CARCINOMA UROTELIALE DI ALTO GRADO \(SHGUC\) secondo/m.test(tUp));
+
+  const iDn = inp({ ...hg, nCellule: 'sottoSoglia', neoplasiaNonUroteliale: 'possibile', reperti: { polyoma: true } });
+  const rDn = classify(iDn);
+  eq('possibile + SHGUC + polyoma → SHGUC', rDn.categoria, 'SHGUC');
+  check('SHGUC → nota presente', buildReferto(iDn, rDn, {}).includes(NOTA_POSS));
+  check('declassato a mano SHGUC → AUC → nota assente', !buildReferto(iDn, rDn, { manualCategory: 'AUC', manualReason: 'polyomavirus/decoy cells' }).includes(NOTA_POSS));
+
+  check('possibileCoerente: possibile + HGUC', possibileCoerente({ neoplasiaNonUroteliale: 'possibile' }, 'HGUC'));
+  check('possibileCoerente: possibile + AUC → false', !possibileCoerente({ neoplasiaNonUroteliale: 'possibile' }, 'AUC'));
+  check('possibileCoerente: si + HGUC → false', !possibileCoerente({ neoplasiaNonUroteliale: 'si' }, 'HGUC'));
+  // ordine nella Nota invariato rispetto a prima e nessuna duplicazione
+  const iOrd = inp({ ...hg, neoplasiaNonUroteliale: 'possibile', reperti: { squamoseAtipiche: true, ghiandolariAtipiche: true } });
+  const rOrd = classify(iOrd);
+  check('promemoria del classificatore contiene la nota (HGUC calcolato)', rOrd.promemoria.includes(NOTA_POSS));
+  const tOrd = buildReferto(iOrd, rOrd, {});
+  const pN = tOrd.indexOf(NOTA_POSS), pS = tOrd.indexOf('Cellule squamose atipiche'), pG = tOrd.indexOf('Cellule ghiandolari atipiche');
+  check('ordine Nota: nota "Possibile" prima di squamose e ghiandolari', pN > -1 && pN < pS && pS < pG);
+  eq('nota presente una sola volta', tOrd.split(NOTA_POSS).length - 1, 1);
+  eq('nota una sola volta anche con manuale HGUC→SHGUC', buildReferto(iOrd, rOrd, { manualCategory: 'SHGUC' }).split(NOTA_POSS).length - 1, 1);
+  eq('elevazione manuale: nota una sola volta', tUp.split(NOTA_POSS).length - 1, 1);
+
+  check('possibileCoerente: nessuna categoria manuale → false', !possibileCoerente({ neoplasiaNonUroteliale: 'possibile' }, null));
 }
 
 console.log(`\n${fail === 0 ? 'OK' : 'FALLITO'} — ${pass} pass, ${fail} fail`);

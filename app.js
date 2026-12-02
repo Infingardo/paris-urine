@@ -124,6 +124,8 @@
 
     var ab = $('risultato-alert'); ab.innerHTML = '';
     result.alert.forEach(function (a) {
+      // Dopo una riclassificazione manuale a SHGUC/HGUC, "Possibile" diventa coerente.
+      if (a.tipo === 'possibileIncoerente' && TPS.possibileCoerente(input, stato.manualCategory)) return;
       var d = document.createElement('div');
       d.className = 'alert' + (a.tipo === 'confondente' ? ' confondente' : '');
       d.textContent = a.messaggio;
@@ -161,7 +163,12 @@
     }
 
     var pb = $('risultato-promemoria'); pb.innerHTML = '';
-    result.promemoria.forEach(function (p) { var d = document.createElement('div'); d.className = 'alert'; d.textContent = p; pb.appendChild(d); });
+    // A schermo i promemoria seguono la stessa regola del referto per la nota "Possibile".
+    var notaPoss = TPS_DATA.notaPossibileNonUroteliale;
+    var vuoleNota = TPS.possibileCoerente(input, stato.manualCategory || result.categoria);
+    var prom = result.promemoria.filter(function (p) { return p !== notaPoss || vuoleNota; });
+    if (vuoleNota && prom.indexOf(notaPoss) === -1) prom.push(notaPoss);
+    prom.forEach(function (p) { var d = document.createElement('div'); d.className = 'alert'; d.textContent = p; pb.appendChild(d); });
   }
 
   // ── Ciclo di aggiornamento ───────────────────────────

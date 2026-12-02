@@ -9,6 +9,8 @@
   var OSCURAMENTO_VALIDI = { 'assente-lieve': 1, moderato: 1, severo: 1 };
   var UROTELIALI_VALIDI = { adeguate: 1, scarse: 1, assenti: 1 };
   var NONUROT_VALIDI = { no: 1, possibile: 1, si: 1 };
+  var NOTA_POSSIBILE = (typeof TPS_DATA !== 'undefined' ? TPS_DATA
+    : (typeof require !== 'undefined' ? require('./tps-data.js') : {})).notaPossibileNonUroteliale;
   // Ipercromasia graduata (TPS): 'lieve' = lieve-moderata (criterio solo per AUC),
   // 'severa' = moderata-severa (criterio per l'asse di alto grado). true e' accettato
   // per retrocompatibilita' ed equivale a 'severa'; false/'' = assente.
@@ -223,11 +225,12 @@
     }
 
     // "Possibile carcinoma di alto grado, origine da definire": la categoria resta
-    // quella dei criteri; la nota va nel referto solo se la categoria e' SHGUC/HGUC,
-    // altrimenti un avviso solo-UI segnala l'incoerenza con i criteri inseriti.
+    // quella dei criteri. Con SHGUC/HGUC calcolato la nota entra nei promemoria
+    // (stessa posizione di prima); buildReferto la toglie o la aggiunge se una
+    // riclassificazione manuale cambia la categoria finale. Altrimenti avviso solo-UI.
     if (statoNonUroteliale(input) === 'possibile') {
       if (out.categoria === 'SHGUC' || out.categoria === 'HGUC') {
-        out.promemoria.push('Il quadro morfologico è di carcinoma di alto grado; non è possibile escludere su base citologica un’origine non uroteliale (primitiva o secondaria). Si consiglia correlazione con storia clinica e imaging.');
+        out.promemoria.push(NOTA_POSSIBILE);
       } else {
         out.alert.push({
           tipo: 'possibileIncoerente',

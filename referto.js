@@ -116,6 +116,13 @@
     return '';
   }
 
+  // "Possibile carcinoma di alto grado, origine da definire" e categoria FINALE
+  // (calcolata o manuale) SHGUC/HGUC → la nota di correlazione va nel referto.
+  function possibileCoerente(input, categoria) {
+    return (input || {}).neoplasiaNonUroteliale === 'possibile' &&
+      (categoria === 'SHGUC' || categoria === 'HGUC');
+  }
+
   function buildReferto(input, result, scelte) {
     input = input || {}; result = result || {}; scelte = scelte || {};
     var manual = scelte.manualCategory || null;
@@ -139,7 +146,16 @@
 
     // Blocco Nota
     var note = [];
-    (result.promemoria || []).forEach(function (p) { note.push(p); });
+    // La nota "Possibile" segue la categoria FINALE: resta nella sua posizione se
+    // la categoria calcolata la prevede; si toglie dopo un declassamento manuale;
+    // si aggiunge in coda ai promemoria dopo un'elevazione manuale a SHGUC/HGUC.
+    var notaPoss = DATA.notaPossibileNonUroteliale;
+    var vuoleNota = possibileCoerente(input, categoriaEffettiva);
+    (result.promemoria || []).forEach(function (p) {
+      if (p === notaPoss && !vuoleNota) return;
+      note.push(p);
+    });
+    if (vuoleNota && note.indexOf(notaPoss) === -1) note.push(notaPoss);
     // Gli alert soloUI sono avvisi di compilazione: non vanno nel referto.
     (result.alert || []).forEach(function (a) { if (!a.soloUI) note.push(a.messaggio); });
     if (manual && manual !== result.categoria) {
@@ -183,7 +199,7 @@
     });
   }
 
-  var api = { buildReferto: buildReferto, motivoRiclassifica: motivoRiclassifica, sceltaManualeValida: sceltaManualeValida };
+  var api = { buildReferto: buildReferto, possibileCoerente: possibileCoerente, motivoRiclassifica: motivoRiclassifica, sceltaManualeValida: sceltaManualeValida };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else { root.TPS = root.TPS || {}; for (var k in api) root.TPS[k] = api[k]; }
 })(typeof self !== 'undefined' ? self : this);
