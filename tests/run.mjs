@@ -688,6 +688,12 @@ section('0.3.7 — cellularità ridotta ma diagnostico, avviso incoerenza');
   // "assenti" con popolazione atipica non e' piu' un avviso: e' rifiutato (combinazione impossibile)
   { let e = null; try { classify(inp({ ...hgM, celluleUroteliali: 'assenti' })); } catch (x) { e = x; }
     check('assenti + cellule numerose → RangeError', e instanceof RangeError); }
+  // eccezione: con neoplasia non uroteliale "si" i campi descrivono le cellule non uroteliali
+  const iMet = inp({ celluleUroteliali: 'assenti', neoplasiaNonUroteliale: 'si', nonUrotelialeTipo: 'metastasi', ncRatio: '>=0.7', nCellule: 'pariOSopraSoglia', caratteri: { ipercromasia: 'severa' } });
+  eq('assenti + neoplasia non uroteliale "si" con N/C → ALTRE_NEOPLASIE', classify(iMet).categoria, 'ALTRE_NEOPLASIE');
+  check('…il referto descrive N/C e criteri delle cellule non uroteliali', buildReferto(iMet, classify(iMet), {}).startsWith('Presenza di cellule neoplastiche di natura non uroteliale (metastasi), con rapporto N/C ≥ 0,7; si osserva ipercromasia moderata-severa.'));
+  { let e = null; try { classify(inp({ ...hgM, celluleUroteliali: 'assenti', neoplasiaNonUroteliale: 'possibile' })); } catch (x) { e = x; }
+    check('assenti + "possibile" con popolazione → RangeError (criteri uroteliali)', e instanceof RangeError); }
   check('assenti senza popolazione atipica → ammesso (ND)', classify(inp({ celluleUroteliali: 'assenti', nCellule: '0' })).categoria === 'NON_DIAGNOSTICO');
 }
 

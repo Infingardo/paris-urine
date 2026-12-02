@@ -40,7 +40,10 @@
       throw new RangeError('oscuramento non valido: ' + JSON.stringify(input.oscuramento));
     // Cellule uroteliali assenti e popolazione uroteliale atipica sono mutuamente
     // esclusive (indicazione di Filippo): l'interfaccia lo impedisce, l'API lo rifiuta.
-    if (input.celluleUroteliali === 'assenti' && input.nCellule != null && input.nCellule !== '0')
+    // Eccezione: con neoplasia non uroteliale "si" gli stessi campi descrivono le
+    // cellule NON uroteliali (es. metastasi in un campione senza cellule uroteliali).
+    if (input.celluleUroteliali === 'assenti' && input.nCellule != null && input.nCellule !== '0' &&
+        statoNonUroteliale(input) !== 'si')
       throw new RangeError('celluleUroteliali "assenti" incompatibile con nCellule ' + JSON.stringify(input.nCellule));
     var ip = input.caratteri && input.caratteri.ipercromasia;
     if (typeof ip === 'string' && ip !== '' && !IPER_VALIDI[ip])
