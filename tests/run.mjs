@@ -806,6 +806,17 @@ section('0.3.7 — confondente su AUC inadeguato → ND (TPS 2.0, Fig. 2.1)');
   const iS = inp({ ncRatio: '>=0.7', nCellule: 'sottoSoglia', caratteri: { ipercromasia: 'severa', membranaIrregolare: true }, reperti: { polyoma: true } });
   check('SHGUC → AUC manuale: "Popolazione uroteliale atipica"', /Popolazione uroteliale atipica/.test(buildReferto(iS, classify(iS), { manualCategory: 'AUC', manualReason: 'polyomavirus/decoy cells' })));
   check('AUC calcolato: "Popolazione uroteliale atipica"', /Popolazione uroteliale atipica/.test(buildReferto(iP, rP, {})));
+
+  // copertura aggiuntiva chiesta dalla revisione
+  const sv = require('../referto.js').sceltaManualeValida;
+  const iA = inp({ ...auc, reperti: { polyoma: true } });
+  check('scelta ND annullata se il campione torna adeguato', !sv({ ...sP, origine: 'AUC', alertTipo: 'confondente' }, iA, classify(iA)));
+  const iO = inp({ ...auc, oscuramento: 'severo', reperti: { polyoma: true } });
+  check('oscuramento severo senza causa → "per oscuramento severo,"',
+    buildReferto(iO, classify(iO), sP).includes('tuttavia, per oscuramento severo, il campione'));
+  const iL = inp({ ...auc, cellularitaAdeguata: false, reperti: { polyoma: true } });
+  check('legacy cellularitaAdeguata=false → nota con cellularità ridotta',
+    buildReferto(iL, classify(iL), sP).includes('tuttavia, per cellularità uroteliale ridotta, il campione'));
 }
 
 console.log(`\n${fail === 0 ? 'OK' : 'FALLITO'} — ${pass} pass, ${fail} fail`);
