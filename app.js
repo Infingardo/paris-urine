@@ -7,7 +7,10 @@
   // manuale; servono a invalidarla se il quadro cambia (TPS.sceltaManualeValida).
   var stato = { manualCategory: null, manualReason: '', origine: null, alertTipo: null, avvisoAnnullata: false,
     // refertoManuale: il testo e' stato modificato a mano e non va sovrascritto in silenzio.
-    refertoManuale: false };
+    refertoManuale: false,
+    // avvisi delle correzioni automatiche, per id del campo corretto: restano a
+    // schermo finche' l'utente non cambia quel campo o non avvia un nuovo caso.
+    avvisiVincoli: {} };
   function azzeraManuale() {
     stato.manualCategory = null; stato.manualReason = ''; stato.origine = null; stato.alertTipo = null;
   }
@@ -88,22 +91,25 @@
   // ── Vincolo UI: nCellule=0 incompatibile con criteri nucleari ──
   // Ogni correzione automatica viene detta a schermo (#avviso-vincoli).
   function sincronizzaVincoli(input) {
-    var msg = [];
+    var cambiato = false;
     // Tipo di neoplasia scritto con scelta ancora "No": vale come "Sì", per non
     // perdere in silenzio il tipo indicato. Da "Possibile" non si cambia.
     if (input.nonUrotelialeTipo && $('neoplasiaNonUroteliale').value === 'no') {
       $('neoplasiaNonUroteliale').value = 'si';
-      msg.push('“Neoplasia non uroteliale” impostata su “Sì” perché è stato indicato il tipo di neoplasia.');
+      stato.avvisiVincoli.neoplasiaNonUroteliale = '“Neoplasia non uroteliale” impostata su “Sì” perché è stato indicato il tipo di neoplasia.';
+      cambiato = true;
     }
     var qualcheCriterio = input.caratteri.ipercromasia || input.caratteri.membranaIrregolare || input.caratteri.cromatinaGrossolana;
     if (qualcheCriterio && $('nCellule').value === '0') {
       $('nCellule').value = 'sottoSoglia';
-      msg.push('Numero di cellule portato da “Nessuna” a “Sotto la soglia” perché è stato indicato un criterio nucleare.');
+      stato.avvisiVincoli.nCellule = 'Numero di cellule portato da “Nessuna” a “Sotto la soglia” perché è stato indicato un criterio nucleare.';
+      cambiato = true;
     }
+    var msg = Object.keys(stato.avvisiVincoli).map(function (k) { return stato.avvisiVincoli[k]; });
     var av = $('avviso-vincoli');
     av.textContent = msg.join(' ');
     av.hidden = msg.length === 0;
-    return msg.length > 0;
+    return cambiato;
   }
 
   function etichettaSoglia(input) {
@@ -203,10 +209,18 @@
   // Il referto modificato a mano non viene sovrascritto in silenzio: se i reperti
   // cambiano, resta com'e' e compare l'avviso con il pulsante per rigenerarlo.
   var ultimoGenerato = '';
+  var generatoAllaModifica = '';   // referto generato nel momento della modifica manuale
   function scriviReferto(testo, forza) {
     ultimoGenerato = testo;
     if (stato.refertoManuale && !forza) {
-      $('avviso-referto').hidden = $('referto').value === testo;
+      if ($('referto').value === testo) {
+        // il testo a mano coincide con quello generato: nessuna modifica da proteggere
+        stato.refertoManuale = false;
+        $('avviso-referto').hidden = true;
+      } else {
+        // avviso solo se i reperti hanno davvero cambiato il referto generato
+        $('avviso-referto').hidden = testo === generatoAllaModifica;
+      }
       return;
     }
     stato.refertoManuale = false;
@@ -214,6 +228,7 @@
     $('avviso-referto').hidden = true;
   }
   $('referto').addEventListener('input', function () {
+    if (!stato.refertoManuale) generatoAllaModifica = ultimoGenerato;
     stato.refertoManuale = $('referto').value !== ultimoGenerato;
   });
   $('btn-rigenera').addEventListener('click', function () { scriviReferto(ultimoGenerato, true); });
@@ -225,7 +240,11 @@
    'rep-papillare','rep-squamose','rep-ghiandolari','neoplasiaNonUroteliale','rep-polyoma','rep-terapia','rep-litiasi',
    'nonUrotelialeTipo'].forEach(function (id) {
     var el = $(id);
-    el.addEventListener(el.type === 'checkbox' || el.tagName === 'SELECT' ? 'change' : 'input', aggiorna);
+    el.addEventListener(el.type === 'checkbox' || el.tagName === 'SELECT' ? 'change' : 'input', function () {
+      // L'utente ha toccato un campo corretto in automatico: il relativo avviso non serve piu'.
+      delete stato.avvisiVincoli[id];
+      aggiorna();
+    });
   });
 
   $('btn-nuovo-caso').addEventListener('click', function () {
@@ -240,6 +259,7 @@
     $('nCellule').value = '0';
     azzeraManuale();
     stato.refertoManuale = false;
+    stato.avvisiVincoli = {};
     aggiorna();
   });
 
