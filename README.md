@@ -61,6 +61,8 @@ Se un AUC su campione inadeguato viene riferito a un confondente (polyomavirus, 
 il pulsante propone "Non diagnostico (ND)" invece di NHGUC: senza atipie si torna ai criteri di
 adeguatezza. Il referto spiega il motivo in Nota; dopo una riclassificazione a NHGUC o ND la
 prima riga descrive una "popolazione uroteliale con alterazioni morfologiche", non "atipica".
+La versione 0.3.8: con polyomavirus ed effetto terapia insieme il referto cita entrambi; dopo
+riclassificazione a ND il messaggio "possibile mimica di HGUC" non compare più in Nota.
 
 ## Uso
 

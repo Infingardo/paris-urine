@@ -153,8 +153,11 @@
   // inadeguato): causa delle alterazioni + limite di adeguatezza, con grado e causa.
   function fraseInadeguatoDaConfondente(input) {
     var rep = input.reperti || {};
-    var causa = rep.polyoma ? 'effetto citopatico da polyomavirus (decoy cells)'
-      : rep.effettoTerapia ? 'effetto terapia' : 'criteri insufficienti per AUC';
+    var cause = [];
+    if (rep.polyoma) cause.push('effetto citopatico da polyomavirus (decoy cells)');
+    if (rep.effettoTerapia) cause.push('effetto terapia');
+    var causa = cause.length === 2 ? cause[0] + ' ed ' + cause[1]
+      : (cause[0] || 'criteri insufficienti per AUC');
     var limiti = [];
     var uro = input.celluleUroteliali;
     if (uro === 'scarse' || uro === 'assenti' || (!uro && input.cellularitaAdeguata === false))
@@ -205,7 +208,13 @@
     });
     if (vuoleNota && note.indexOf(notaPoss) === -1) note.push(notaPoss);
     // Gli alert soloUI sono avvisi di compilazione: non vanno nel referto.
-    (result.alert || []).forEach(function (a) { if (!a.soloUI) note.push(a.messaggio); });
+    // Dopo ND manuale il messaggio del confondente ("possibile mimica di HGUC")
+    // è sostituito dalla nota esplicativa di inadeguatezza (istruzione di Filippo).
+    (result.alert || []).forEach(function (a) {
+      if (a.soloUI) return;
+      if (a.tipo === 'confondente' && manual === 'NON_DIAGNOSTICO') return;
+      note.push(a.messaggio);
+    });
     if (manual && manual !== result.categoria) {
       note.push(DATA.fraseRiclassificaManuale(
         DATA.categoriaEstesa[result.categoria] || result.categoria,
@@ -228,7 +237,11 @@
   // (Spostato da app.js senza cambiarne il comportamento, per poterlo testare.)
   function motivoRiclassifica(alert, input) {
     if (alert.tipo === 'confondente')
-      return (input.reperti || {}).polyoma ? 'polyomavirus/decoy cells' : 'effetto terapia';
+    {
+      var r = input.reperti || {};
+      if (r.polyoma && r.effettoTerapia) return 'polyomavirus/decoy cells ed effetto terapia';
+      return r.polyoma ? 'polyomavirus/decoy cells' : 'effetto terapia';
+    }
     return (DATA.motivoAlert && DATA.motivoAlert[alert.tipo]) || '';
   }
 

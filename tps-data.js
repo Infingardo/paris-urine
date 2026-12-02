@@ -5,7 +5,7 @@
     // Fonte unica della versione. Deve restare allineata a package.json, ai
     // parametri ?v= degli script in index.html e a VERSION in sw.js: il test
     // 'coerenza versione' in tests/run.mjs fallisce se divergono.
-    versione: '0.3.7',
+    versione: '0.3.8',
     categoriaEstesa: {
       NON_DIAGNOSTICO: 'Campione inadeguato',
       NHGUC: 'Negativo per carcinoma uroteliale di alto grado (NHGUC)',

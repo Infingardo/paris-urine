@@ -807,6 +807,31 @@ section('0.3.7 — confondente su AUC inadeguato → ND (TPS 2.0, Fig. 2.1)');
   check('SHGUC → AUC manuale: "Popolazione uroteliale atipica"', /Popolazione uroteliale atipica/.test(buildReferto(iS, classify(iS), { manualCategory: 'AUC', manualReason: 'polyomavirus/decoy cells' })));
   check('AUC calcolato: "Popolazione uroteliale atipica"', /Popolazione uroteliale atipica/.test(buildReferto(iP, rP, {})));
 
+}
+
+section('0.3.8 — confondenti multipli; niente "possibile mimica" dopo ND');
+{
+  const auc = { ncRatio: '0.5-0.7', nCellule: 'sottoSoglia', caratteri: { ipercromasia: 'lieve' } };
+  const SCUSA = 'Le alterazioni citologiche osservate sono riferibili a ';
+  const iP = inp({ ...auc, celluleUroteliali: 'scarse', reperti: { polyoma: true } });
+  const rP = classify(iP);
+  const tP = buildReferto(iP, rP, { manualCategory: 'NON_DIAGNOSTICO', manualReason: 'polyomavirus/decoy cells' });
+  const iN = inp({ ...auc, reperti: { polyoma: true } });
+  const tN = buildReferto(iN, classify(iN), { manualCategory: 'NHGUC', manualReason: 'polyomavirus/decoy cells' });
+  const sP = { manualCategory: 'NON_DIAGNOSTICO', manualReason: 'polyomavirus/decoy cells' };
+  // Filippo: con polyoma + terapia citare entrambi; dopo ND niente "possibile mimica di HGUC"
+  const iE = inp({ ...auc, celluleUroteliali: 'scarse', reperti: { polyoma: true, effettoTerapia: true } });
+  const rE = classify(iE);
+  const aE = rE.alert.find(a => a.tipo === 'confondente');
+  eq('motivo con entrambi i confondenti', require('../referto.js').motivoRiclassifica(aE, iE), 'polyomavirus/decoy cells ed effetto terapia');
+  const tE = buildReferto(iE, rE, { manualCategory: 'NON_DIAGNOSTICO', manualReason: 'polyomavirus/decoy cells ed effetto terapia' });
+  check('ND manuale → nota con entrambe le cause',
+    tE.includes(SCUSA + 'effetto citopatico da polyomavirus (decoy cells) ed effetto terapia; tuttavia, per cellularità uroteliale ridotta,'));
+  check('ND manuale → tracciatura con entrambi i motivi', tE.includes('per la presenza di polyomavirus/decoy cells ed effetto terapia.'));
+  check('ND manuale → messaggio "possibile mimica" assente', !/possibile mimica/.test(tP) && !/possibile mimica/.test(tE));
+  check('NHGUC manuale → messaggio "possibile mimica" presente (invariato)', /possibile mimica/.test(tN));
+  check('AUC calcolato → messaggio "possibile mimica" presente (invariato)', /possibile mimica/.test(buildReferto(iP, rP, {})));
+
   // copertura aggiuntiva chiesta dalla revisione
   const sv = require('../referto.js').sceltaManualeValida;
   const iA = inp({ ...auc, reperti: { polyoma: true } });
