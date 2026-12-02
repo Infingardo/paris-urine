@@ -686,6 +686,39 @@ section('0.3.7 — cellularità ridotta ma diagnostico, avviso incoerenza');
   check('assenti + poche cellule → nessun avviso', !classify(inp({ ...hgF, celluleUroteliali: 'assenti' })).alert.some(a => a.tipo === 'cellularitaIncoerente'));
 }
 
+section('0.3.7 — adeguatezza sulla categoria finale; LGUN');
+{
+  const FR_HG = 'Campione a cellularità ridotta, ma diagnostico per la presenza di cellule fortemente atipiche.';
+  const sh = { ncRatio: '>=0.7', nCellule: 'sottoSoglia', caratteri: { ipercromasia: 'severa', membranaIrregolare: true }, reperti: { polyoma: true } };
+  const first = (i, s) => buildReferto(i, classify(i), s || {}).split('\n')[0];
+  const giu = { manualCategory: 'AUC', manualReason: 'polyomavirus/decoy cells' };
+
+  const iSc = inp({ ...sh, celluleUroteliali: 'scarse' });
+  eq('SHGUC + scarse + polyoma → SHGUC calcolato', classify(iSc).categoria, 'SHGUC');
+  check('…senza riclassificazione: frase SHGUC', first(iSc).startsWith(FR_HG));
+  check('…riclassificato ad AUC: frase AUC', first(iSc, giu).startsWith('Adeguato (cellularità ridotta, ma diagnostico per la presenza di cellule uroteliali atipiche).'));
+  check('…riclassificato ad AUC: niente "fortemente atipiche"', !buildReferto(iSc, classify(iSc), giu).includes('fortemente atipiche'));
+
+  const iOs = inp({ ...sh, oscuramento: 'severo', oscuramentoCausa: 'sangue' });
+  check('SHGUC + oscuramento severo → AUC manuale: oscuramento parziale', first(iOs, giu).startsWith('Adeguato (oscuramento parziale, ma diagnostico per la presenza di cellule uroteliali atipiche).'));
+  const iBoth = inp({ ...sh, celluleUroteliali: 'assenti', oscuramento: 'severo' });
+  check('entrambi i limiti → "cellularità ridotta e oscuramento parziale"', first(iBoth, giu).startsWith('Adeguato (cellularità ridotta e oscuramento parziale, ma diagnostico'));
+
+  const iH = inp({ ...sh, nCellule: 'pariOSopraSoglia', celluleUroteliali: 'scarse' });
+  check('HGUC → SHGUC manuale: resta frase alto grado', first(iH, { manualCategory: 'SHGUC', manualReason: 'polyomavirus/decoy cells' }).startsWith(FR_HG));
+  const iA = inp({ ...sh, celluleUroteliali: 'adeguate' });
+  check('AUC manuale senza limiti → nessuna frase di adeguatezza', first(iA, giu).startsWith('Popolazione uroteliale atipica'));
+  const iMod = inp({ ...sh, oscuramento: 'moderato', oscuramentoCausa: 'sangue' });
+  eq('AUC manuale + oscuramento moderato → frase moderata invariata', first(iMod, giu).split('. ')[0] + '.', 'Valutabile, con limitazioni (sangue).');
+
+  // LGUN su campione strumentato: promemoria con il pitfall reale
+  const iL = inp({ campione: 'washing', reperti: { papillareFibrovascolare: true } });
+  const rL = classify(iL);
+  eq('LGUN su washing → NHGUC/LGUN', rL.categoria + '/' + rL.qualificatore, 'NHGUC/LGUN');
+  check('promemoria pitfall cluster pseudopapillari', rL.promemoria.some(p => /cluster pseudopapillari di cellule uroteliali benigne da trauma meccanico/.test(p)));
+  check('LGUN su spontanea → nessun promemoria strumentale', classify(inp({ reperti: { papillareFibrovascolare: true } })).promemoria.length === 0);
+}
+
 console.log(`\n${fail === 0 ? 'OK' : 'FALLITO'} — ${pass} pass, ${fail} fail`);
 if (failures.length) { console.log('\nFallimenti:'); failures.forEach(f => console.log('  ✗ ' + f)); }
 process.exit(fail === 0 ? 0 : 1);

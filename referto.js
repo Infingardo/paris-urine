@@ -93,7 +93,11 @@
   // Dipende da cellularità, oscuramento e categoria FINALE del classificatore.
   // Dopo la regola 4, un campione severamente oscurato o ipocellulare è già
   // NON_DIAGNOSTICO salvo cellule SHGUC/HGUC: qui distinguiamo solo la formulazione.
-  function fraseAdeguatezza(input, result) {
+  // categoriaFinale: categoria dopo l'eventuale riclassificazione manuale. Le frasi
+  // "ma diagnostico" seguono la categoria FINALE: "cellule fortemente atipiche" e'
+  // linguaggio da SHGUC/HGUC e non puo' stare sopra un AUC (indicazione di Filippo).
+  function fraseAdeguatezza(input, result, categoriaFinale) {
+    var cat = categoriaFinale || result.categoria;
     var causa = input.oscuramentoCausa || '';
     var severo = input.oscuramento === 'severo';
 
@@ -105,10 +109,10 @@
         ? DATA.fraseNonDiagnosticoPerAssenza
         : DATA.fraseNonDiagnosticoPerCellularita;
     }
-    if (severo && (result.categoria === 'HGUC' || result.categoria === 'SHGUC')) {
+    if (severo && (cat === 'HGUC' || cat === 'SHGUC')) {
       return DATA.fraseLimitatoMaDiagnostico(causa);
     }
-    if (severo && result.categoria === 'ALTRE_NEOPLASIE') {
+    if (severo && cat === 'ALTRE_NEOPLASIE') {
       return DATA.fraseLimitatoMaDiagnosticoNeoplastico(causa);
     }
     // Cellule uroteliali scarse o assenti, ma SHGUC/HGUC: il campione resta diagnostico
@@ -116,8 +120,18 @@
     // su "valutabile con limitazioni" da oscuramento moderato.
     var uroRidotte = input.celluleUroteliali === 'scarse' || input.celluleUroteliali === 'assenti' ||
       (!input.celluleUroteliali && input.cellularitaAdeguata === false);
-    if (uroRidotte && (result.categoria === 'HGUC' || result.categoria === 'SHGUC')) {
+    if (uroRidotte && (cat === 'HGUC' || cat === 'SHGUC')) {
       return DATA.fraseCellularitaRidottaMaDiagnostico;
+    }
+    // AUC con cellularita' ridotta e/o oscuramento severo: un campione con cellule
+    // atipiche e' adeguato (TPS 2.0, indicazione di Filippo). Oggi ci si arriva solo
+    // per riclassificazione manuale da SHGUC, perche' la regola 4 del classificatore
+    // manda a ND l'AUC calcolato in queste condizioni.
+    if (cat === 'AUC' && (uroRidotte || severo)) {
+      var limiti = [];
+      if (uroRidotte) limiti.push('cellularità ridotta');
+      if (severo) limiti.push('oscuramento parziale');
+      return DATA.fraseAdeguatoAUC(limiti.join(' e '));
     }
     if (input.oscuramento === 'moderato') return DATA.fraseValutabileConLimitazioni(causa);
     // Nessuna limitazione: l'adeguatezza non va dichiarata esplicitamente (stile referto interno).
@@ -138,7 +152,7 @@
     var applicaLGUN = scelte.applicaLGUN !== false;
 
     var L = [];
-    var adeguatezza = fraseAdeguatezza(input, result);
+    var adeguatezza = fraseAdeguatezza(input, result, categoriaEffettiva);
     var quadro = paragrafoCitomorfologico(input, result);
     L.push([adeguatezza, quadro].filter(Boolean).join(' '));
     L.push('');

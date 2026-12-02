@@ -190,7 +190,7 @@
       out.qualificatore = 'LGUN';
       out.motivazione.push('Frammenti papillari con autentico asse fibrovascolare e citologia di basso grado');
       if (input.campione !== 'spontanea')
-        out.promemoria.push('Campione strumentato: distinguere un autentico asse fibrovascolare dagli aggregati papillaroidi da strumentazione e correlare con il quadro endoscopico.');
+        out.promemoria.push('Campione strumentato: distinguere un autentico asse fibrovascolare dai cluster pseudopapillari di cellule uroteliali benigne da trauma meccanico della strumentazione; correlare con il quadro endoscopico.');
     }
 
     // Regola 7 — default

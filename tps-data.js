@@ -55,6 +55,9 @@
         ', ma diagnostico per la presenza di cellule neoplastiche.';
     },
     fraseCellularitaRidottaMaDiagnostico: 'Campione a cellularità ridotta, ma diagnostico per la presenza di cellule fortemente atipiche.',
+    fraseAdeguatoAUC: function (limiti) {
+      return 'Adeguato (' + limiti + ', ma diagnostico per la presenza di cellule uroteliali atipiche).';
+    },
     fraseValutabileConLimitazioni: function (causa) {
       return 'Valutabile, con limitazioni' + (causa ? ' (' + causa + ')' : '') + '.';
     },

@@ -50,6 +50,9 @@ atipiche."; "assenti" con cellule diagnostiche numerose dà un avviso a schermo.
 modificato a mano non viene più sovrascritto in silenzio (avviso e pulsante "Rigenera"); le
 correzioni automatiche dei campi sono segnalate; il service worker non mette in cache pagine
 d'errore; il pannello dei criteri chiuso non riceve il focus.
+La frase di adeguatezza segue la categoria finale (anche manuale); un AUC con cellularità ridotta
+o oscuramento è "Adeguato (…, ma diagnostico per la presenza di cellule uroteliali atipiche)".
+Il pannello dei criteri non limita più LGUN alle urine spontanee.
 
 ## Uso
 
