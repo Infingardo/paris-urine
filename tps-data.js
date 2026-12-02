@@ -5,7 +5,7 @@
     // Fonte unica della versione. Deve restare allineata a package.json, ai
     // parametri ?v= degli script in index.html e a VERSION in sw.js: il test
     // 'coerenza versione' in tests/run.mjs fallisce se divergono.
-    versione: '0.3.5',
+    versione: '0.3.6',
     categoriaEstesa: {
       NON_DIAGNOSTICO: 'Campione inadeguato',
       NHGUC: 'Negativo per carcinoma uroteliale di alto grado (NHGUC)',
@@ -46,6 +46,13 @@
     fraseLimitatoMaDiagnostico: function (causa) {
       return 'Campione limitato da ' + (causa || 'elementi oscuranti') +
         ', ma diagnostico per la presenza di cellule fortemente atipiche.';
+    },
+    // Nota per "Possibile carcinoma di alto grado, origine da definire": va nel referto
+    // quando la categoria FINALE (anche manuale) e' SHGUC o HGUC.
+    notaPossibileNonUroteliale: 'Il quadro morfologico è di carcinoma di alto grado; non è possibile escludere su base citologica un’origine non uroteliale (primitiva o secondaria). Si consiglia correlazione con storia clinica e imaging.',
+    fraseLimitatoMaDiagnosticoNeoplastico: function (causa) {
+      return 'Campione limitato da ' + (causa || 'elementi oscuranti') +
+        ', ma diagnostico per la presenza di cellule neoplastiche.';
     },
     fraseValutabileConLimitazioni: function (causa) {
       return 'Valutabile, con limitazioni' + (causa ? ' (' + causa + ')' : '') + '.';

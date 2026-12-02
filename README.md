@@ -37,6 +37,13 @@ verificata" c'è la scelta "Cellule uroteliali: adeguate / scarse / assenti o no
 Scarse o assenti danno campione inadeguato (salvo cellule SHGUC/HGUC), con frasi distinte nel
 referto; l'etichetta della categoria è ora "CAMPIONE INADEGUATO".
 
+La versione 0.3.6 sostituisce la casella "Neoplasia non uroteliale" con tre voci: No; Possibile
+(carcinoma di alto grado, origine da definire: la categoria segue N/C e criteri e il referto
+consiglia correlazione con storia clinica e imaging; se i criteri non raggiungono SHGUC compare
+un avviso solo a schermo); Sì (morfologia non uroteliale → Altra neoplasia). Con oscuramento
+severo una neoplasia non uroteliale è "limitato, ma diagnostico". Scrivere il tipo di neoplasia
+con la scelta su "No" la porta a "Sì".
+
 ## Uso
 
 Aprire `index.html` in un browser (doppio clic) oppure installarla come PWA da

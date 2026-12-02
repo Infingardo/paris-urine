@@ -152,10 +152,18 @@ textarea#referto{width:100%;min-height:280px;font-family:ui-monospace,Menlo,Cons
       <label><input type="checkbox" id="rep-papillare"> Frammenti papillari con asse fibrovascolare</label>
       <label><input type="checkbox" id="rep-squamose"> Cellule squamose atipiche</label>
       <label><input type="checkbox" id="rep-ghiandolari"> Cellule ghiandolari atipiche</label>
-      <label><input type="checkbox" id="rep-nonuroteliale"> Neoplasia non uroteliale</label>
       <label><input type="checkbox" id="rep-polyoma"> Decoy cells / polyomavirus</label>
       <label><input type="checkbox" id="rep-terapia"> Effetto terapia (BCG / chemio / RT)</label>
       <label><input type="checkbox" id="rep-litiasi"> Litiasi</label>
+    </div>
+    <div class="field">
+      <label for="neoplasiaNonUroteliale">Neoplasia non uroteliale</label>
+      <select id="neoplasiaNonUroteliale">
+        <option value="no">No</option>
+        <option value="possibile">Possibile — carcinoma di alto grado, origine da definire</option>
+        <option value="si">Sì — morfologia non uroteliale</option>
+      </select>
+      <div class="hint">“Possibile”: la categoria segue N/C e criteri (di norma SHGUC/HGUC) e il referto consiglia correlazione con storia e imaging. “Sì”: categoria Altra neoplasia.</div>
     </div>
     <div class="field">
       <label for="nonUrotelialeTipo">Tipo di neoplasia non uroteliale (se applicabile)</label>
@@ -202,7 +210,7 @@ textarea#referto{width:100%;min-height:280px;font-family:ui-monospace,Menlo,Cons
     <dt>HGUC — Carcinoma uroteliale di alto grado</dt>
     <dd>Criteri completi in numerose cellule diagnostiche (“many”), integrando intensità dell’atipia, tipo di campione e contesto clinico.</dd>
     <dt>Altre neoplasie</dt>
-    <dd>Cellule non uroteliali maligne (squamose, ghiandolari, piccole cellule, metastasi).</dd>
+    <dd>Cellule non uroteliali maligne (squamose, ghiandolari, piccole cellule, metastasi). Se il quadro è di carcinoma di alto grado ma l’origine non uroteliale non è escludibile, la categoria segue i criteri uroteliali con nota di correlazione clinico-radiologica.</dd>
     <dt>Qualificatore LGUN</dt>
     <dd>Frammenti papillari con asse fibrovascolare in campione spontaneo; diagnosi definitiva istologica.</dd>
   </dl>
@@ -227,10 +235,10 @@ textarea#referto{width:100%;min-height:280px;font-family:ui-monospace,Menlo,Cons
   <p>Non declassano automaticamente: generano un avviso. L'eventuale riclassificazione è scelta esplicita del citopatologo.</p>
 </aside>
 
-<script src="tps-data.js?v=0.3.5"></script>
-<script src="classifier.js?v=0.3.5"></script>
-<script src="referto.js?v=0.3.5"></script>
-<script src="app.js?v=0.3.5"></script>
+<script src="tps-data.js?v=0.3.6"></script>
+<script src="classifier.js?v=0.3.6"></script>
+<script src="referto.js?v=0.3.6"></script>
+<script src="app.js?v=0.3.6"></script>
 <script>
 // Registra il SW solo come app autonoma: non in anteprime/iframe e solo su https o localhost.
 var swConsentito = 'serviceWorker' in navigator &&

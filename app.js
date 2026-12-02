@@ -72,23 +72,30 @@
         papillareFibrovascolare: $('rep-papillare').checked,
         squamoseAtipiche: $('rep-squamose').checked,
         ghiandolariAtipiche: $('rep-ghiandolari').checked,
-        nonUroteliale: $('rep-nonuroteliale').checked,
         polyoma: $('rep-polyoma').checked,
         effettoTerapia: $('rep-terapia').checked,
         litiasi: $('rep-litiasi').checked
       },
+      neoplasiaNonUroteliale: $('neoplasiaNonUroteliale').value,
       nonUrotelialeTipo: $('nonUrotelialeTipo').value.trim()
     };
   }
 
   // ── Vincolo UI: nCellule=0 incompatibile con criteri nucleari ──
   function sincronizzaVincoli(input) {
+    // Tipo di neoplasia scritto con scelta ancora "No": vale come "Sì", per non
+    // perdere in silenzio il tipo indicato. Da "Possibile" non si cambia.
+    var cambiato = false;
+    if (input.nonUrotelialeTipo && $('neoplasiaNonUroteliale').value === 'no') {
+      $('neoplasiaNonUroteliale').value = 'si';
+      cambiato = true;
+    }
     var qualcheCriterio = input.caratteri.ipercromasia || input.caratteri.membranaIrregolare || input.caratteri.cromatinaGrossolana;
     if (qualcheCriterio && $('nCellule').value === '0') {
       $('nCellule').value = 'sottoSoglia';
-      return true;
+      cambiato = true;
     }
-    return false;
+    return cambiato;
   }
 
   function etichettaSoglia(input) {
@@ -117,6 +124,8 @@
 
     var ab = $('risultato-alert'); ab.innerHTML = '';
     result.alert.forEach(function (a) {
+      // Dopo una riclassificazione manuale a SHGUC/HGUC, "Possibile" diventa coerente.
+      if (a.tipo === 'possibileIncoerente' && TPS.possibileCoerente(input, stato.manualCategory)) return;
       var d = document.createElement('div');
       d.className = 'alert' + (a.tipo === 'confondente' ? ' confondente' : '');
       d.textContent = a.messaggio;
@@ -154,7 +163,12 @@
     }
 
     var pb = $('risultato-promemoria'); pb.innerHTML = '';
-    result.promemoria.forEach(function (p) { var d = document.createElement('div'); d.className = 'alert'; d.textContent = p; pb.appendChild(d); });
+    // A schermo i promemoria seguono la stessa regola del referto per la nota "Possibile".
+    var notaPoss = TPS_DATA.notaPossibileNonUroteliale;
+    var vuoleNota = TPS.possibileCoerente(input, stato.manualCategory || result.categoria);
+    var prom = result.promemoria.filter(function (p) { return p !== notaPoss || vuoleNota; });
+    if (vuoleNota && prom.indexOf(notaPoss) === -1) prom.push(notaPoss);
+    prom.forEach(function (p) { var d = document.createElement('div'); d.className = 'alert'; d.textContent = p; pb.appendChild(d); });
   }
 
   // ── Ciclo di aggiornamento ───────────────────────────
@@ -181,7 +195,7 @@
   ['campione','celluleUroteliali','oscuramento','ncRatio',
    'osc-sangue','osc-flogosi','osc-cristalli','osc-batteri','osc-conservazione','osc-degenerazione','osc-altro',
    'car-ipercromasia','car-membrana','car-cromatina','nCellule','celluleDegenerate',
-   'rep-papillare','rep-squamose','rep-ghiandolari','rep-nonuroteliale','rep-polyoma','rep-terapia','rep-litiasi',
+   'rep-papillare','rep-squamose','rep-ghiandolari','neoplasiaNonUroteliale','rep-polyoma','rep-terapia','rep-litiasi',
    'nonUrotelialeTipo'].forEach(function (id) {
     var el = $(id);
     el.addEventListener(el.type === 'checkbox' || el.tagName === 'SELECT' ? 'change' : 'input', aggiorna);
@@ -192,6 +206,7 @@
     $('form-panel').querySelectorAll('input[type=checkbox]').forEach(function (c) { c.checked = false; });
     $('campione').value = 'spontanea';
     $('celluleUroteliali').value = 'adeguate';
+    $('neoplasiaNonUroteliale').value = 'no';
     $('oscuramento').value = 'assente-lieve';
     $('ncRatio').value = '<0.5';
     $('car-ipercromasia').value = '';

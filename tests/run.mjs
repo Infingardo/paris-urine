@@ -570,6 +570,97 @@ section('0.3.5 — cellule uroteliali esplicite, etichetta CAMPIONE INADEGUATO')
   check('celluleUroteliali non valido → RangeError', err instanceof RangeError);
 }
 
+section('0.3.6 — neoplasia non uroteliale a tre voci');
+{
+  const { statoNonUroteliale } = require('../classifier.js');
+  const NOTA_POSS = 'Il quadro morfologico è di carcinoma di alto grado; non è possibile escludere su base citologica un’origine non uroteliale (primitiva o secondaria). Si consiglia correlazione con storia clinica e imaging.';
+  const hg = { ncRatio: '>=0.7', nCellule: 'pariOSopraSoglia', caratteri: { ipercromasia: 'severa', membranaIrregolare: true } };
+
+  eq('default → no', statoNonUroteliale({}), 'no');
+  eq('legacy reperti.nonUroteliale → si', statoNonUroteliale({ reperti: { nonUroteliale: true } }), 'si');
+  eq('campo esplicito prevale sul legacy', statoNonUroteliale({ neoplasiaNonUroteliale: 'possibile', reperti: { nonUroteliale: true } }), 'possibile');
+
+  // "si"
+  const iSi = inp({ ...hg, neoplasiaNonUroteliale: 'si', nonUrotelialeTipo: 'adenocarcinoma' });
+  const rSi = classify(iSi);
+  eq('si → ALTRE_NEOPLASIE', rSi.categoria, 'ALTRE_NEOPLASIE');
+  eq('si → motivazione', rSi.motivazione[0], 'Cellule neoplastiche non uroteliali (adenocarcinoma)');
+  check('si → nessuna nota "possibile"', !buildReferto(iSi, rSi, {}).includes('origine non uroteliale'));
+
+  // "possibile" + HGUC
+  const iPH = inp({ ...hg, neoplasiaNonUroteliale: 'possibile' });
+  const rPH = classify(iPH);
+  eq('possibile + criteri HGUC → HGUC', rPH.categoria, 'HGUC');
+  const tPH = buildReferto(iPH, rPH, {});
+  check('possibile + HGUC → nota in referto', tPH.includes('Nota:\n  ' + NOTA_POSS));
+  check('possibile + HGUC → categoria HGUC nel referto', /^CARCINOMA UROTELIALE DI ALTO GRADO \(HGUC\) secondo/m.test(tPH));
+
+  // "possibile" + SHGUC
+  const iPS = inp({ ...hg, nCellule: 'sottoSoglia', neoplasiaNonUroteliale: 'possibile' });
+  const rPS = classify(iPS);
+  eq('possibile + criteri SHGUC → SHGUC', rPS.categoria, 'SHGUC');
+  check('possibile + SHGUC → nota in referto', buildReferto(iPS, rPS, {}).includes(NOTA_POSS));
+
+  // "possibile" incoerente (AUC, NHGUC, ND)
+  [['AUC', { ncRatio: '0.5-0.7', nCellule: 'sottoSoglia', caratteri: { ipercromasia: 'lieve' } }],
+   ['NHGUC', {}],
+   ['NON_DIAGNOSTICO', { celluleUroteliali: 'assenti' }]].forEach(([cat, over]) => {
+    const i = inp({ ...over, neoplasiaNonUroteliale: 'possibile' });
+    const r = classify(i);
+    eq(`possibile incoerente → categoria ${cat} invariata`, r.categoria, cat);
+    const a = r.alert.find(x => x.tipo === 'possibileIncoerente');
+    check(`possibile + ${cat} → avviso solo UI`, !!a && a.soloUI === true && a.azioneSuggerita === null);
+    const t = buildReferto(i, r, {});
+    check(`possibile + ${cat} → né nota né avviso nel referto`, !t.includes('origine non uroteliale') && !t.includes('rivedere i criteri'));
+  });
+
+  // oscuramento severo + altra neoplasia
+  const iOs = inp({ neoplasiaNonUroteliale: 'si', oscuramento: 'severo', oscuramentoCausa: 'sangue' });
+  eq('altra neoplasia + oscuramento severo → limitato ma diagnostico',
+    buildReferto(iOs, classify(iOs), {}).split('\n')[0],
+    'Campione limitato da sangue, ma diagnostico per la presenza di cellule neoplastiche. Fondo con sangue. Presenza di cellule neoplastiche di natura non uroteliale.');
+  const iOs2 = inp({ neoplasiaNonUroteliale: 'si', oscuramento: 'severo' });
+  check('altra neoplasia + oscuramento severo senza causa', /^Campione limitato da elementi oscuranti, ma diagnostico per la presenza di cellule neoplastiche\./.test(buildReferto(iOs2, classify(iOs2), {})));
+  const iHs = inp({ ...hg, oscuramento: 'severo', oscuramentoCausa: 'sangue' });
+  check('invariato — HGUC + oscuramento severo: frase "cellule fortemente atipiche"', /ma diagnostico per la presenza di cellule fortemente atipiche/.test(buildReferto(iHs, classify(iHs), {})));
+
+  let err = null; try { classify(inp({ neoplasiaNonUroteliale: 'forse' })); } catch (e) { err = e; }
+  check('neoplasiaNonUroteliale non valido → RangeError', err instanceof RangeError);
+
+  // la nota segue la categoria FINALE, anche manuale
+  const { possibileCoerente } = require('../referto.js');
+  const iUp = inp({ ncRatio: '>=0.7', nCellule: 'pariOSopraSoglia', caratteri: { ipercromasia: 'lieve' }, neoplasiaNonUroteliale: 'possibile' });
+  const rUp = classify(iUp);
+  eq('possibile + ipercromasia lieve a N/C≥0.7 → AUC', rUp.categoria, 'AUC');
+  check('…con alert criteriParziali verso SHGUC', rUp.alert.some(a => a.tipo === 'criteriParziali' && a.azioneSuggerita === 'SHGUC'));
+  check('AUC senza riclassificazione → niente nota', !buildReferto(iUp, rUp, {}).includes(NOTA_POSS));
+  const tUp = buildReferto(iUp, rUp, { manualCategory: 'SHGUC', manualReason: TPS_DATA.motivoAlert.criteriParziali });
+  check('riclassificato a mano AUC → SHGUC → nota presente', tUp.includes(NOTA_POSS));
+  check('…e la riga categoria è SHGUC', /^SOSPETTO PER CARCINOMA UROTELIALE DI ALTO GRADO \(SHGUC\) secondo/m.test(tUp));
+
+  const iDn = inp({ ...hg, nCellule: 'sottoSoglia', neoplasiaNonUroteliale: 'possibile', reperti: { polyoma: true } });
+  const rDn = classify(iDn);
+  eq('possibile + SHGUC + polyoma → SHGUC', rDn.categoria, 'SHGUC');
+  check('SHGUC → nota presente', buildReferto(iDn, rDn, {}).includes(NOTA_POSS));
+  check('declassato a mano SHGUC → AUC → nota assente', !buildReferto(iDn, rDn, { manualCategory: 'AUC', manualReason: 'polyomavirus/decoy cells' }).includes(NOTA_POSS));
+
+  check('possibileCoerente: possibile + HGUC', possibileCoerente({ neoplasiaNonUroteliale: 'possibile' }, 'HGUC'));
+  check('possibileCoerente: possibile + AUC → false', !possibileCoerente({ neoplasiaNonUroteliale: 'possibile' }, 'AUC'));
+  check('possibileCoerente: si + HGUC → false', !possibileCoerente({ neoplasiaNonUroteliale: 'si' }, 'HGUC'));
+  // ordine nella Nota invariato rispetto a prima e nessuna duplicazione
+  const iOrd = inp({ ...hg, neoplasiaNonUroteliale: 'possibile', reperti: { squamoseAtipiche: true, ghiandolariAtipiche: true } });
+  const rOrd = classify(iOrd);
+  check('promemoria del classificatore contiene la nota (HGUC calcolato)', rOrd.promemoria.includes(NOTA_POSS));
+  const tOrd = buildReferto(iOrd, rOrd, {});
+  const pN = tOrd.indexOf(NOTA_POSS), pS = tOrd.indexOf('Cellule squamose atipiche'), pG = tOrd.indexOf('Cellule ghiandolari atipiche');
+  check('ordine Nota: nota "Possibile" prima di squamose e ghiandolari', pN > -1 && pN < pS && pS < pG);
+  eq('nota presente una sola volta', tOrd.split(NOTA_POSS).length - 1, 1);
+  eq('nota una sola volta anche con manuale HGUC→SHGUC', buildReferto(iOrd, rOrd, { manualCategory: 'SHGUC' }).split(NOTA_POSS).length - 1, 1);
+  eq('elevazione manuale: nota una sola volta', tUp.split(NOTA_POSS).length - 1, 1);
+
+  check('possibileCoerente: nessuna categoria manuale → false', !possibileCoerente({ neoplasiaNonUroteliale: 'possibile' }, null));
+}
+
 console.log(`\n${fail === 0 ? 'OK' : 'FALLITO'} — ${pass} pass, ${fail} fail`);
 if (failures.length) { console.log('\nFallimenti:'); failures.forEach(f => console.log('  ✗ ' + f)); }
 process.exit(fail === 0 ? 0 : 1);
