@@ -661,6 +661,31 @@ section('0.3.6 — neoplasia non uroteliale a tre voci');
   check('possibileCoerente: nessuna categoria manuale → false', !possibileCoerente({ neoplasiaNonUroteliale: 'possibile' }, null));
 }
 
+section('0.3.7 — cellularità ridotta ma diagnostico, avviso incoerenza');
+{
+  const FR = 'Campione a cellularità ridotta, ma diagnostico per la presenza di cellule fortemente atipiche.';
+  const hgM = { ncRatio: '>=0.7', nCellule: 'pariOSopraSoglia', caratteri: { ipercromasia: 'severa', membranaIrregolare: true } };
+  const hgF = { ...hgM, nCellule: 'sottoSoglia' };
+  const first = i => buildReferto(i, classify(i), {}).split('\n')[0];
+
+  check('scarse + HGUC → frase cellularità ridotta', first(inp({ ...hgM, celluleUroteliali: 'scarse' })).startsWith(FR + ' Popolazione uroteliale atipica'));
+  eq('scarse + HGUC → categoria HGUC', classify(inp({ ...hgM, celluleUroteliali: 'scarse' })).categoria, 'HGUC');
+  check('assenti + SHGUC → frase cellularità ridotta', first(inp({ ...hgF, celluleUroteliali: 'assenti' })).startsWith(FR));
+  check('legacy cellularitaAdeguata=false + HGUC → frase', first(inp({ ...hgM, cellularitaAdeguata: false })).startsWith(FR));
+  check('scarse + HGUC + oscuramento moderato → prevale cellularità', first(inp({ ...hgM, celluleUroteliali: 'scarse', oscuramento: 'moderato', oscuramentoCausa: 'sangue' })).startsWith(FR));
+  check('scarse + HGUC + oscuramento severo → prevale oscuramento', first(inp({ ...hgM, celluleUroteliali: 'scarse', oscuramento: 'severo', oscuramentoCausa: 'sangue' })).startsWith('Campione limitato da sangue, ma diagnostico per la presenza di cellule fortemente atipiche.'));
+  check('adeguate + HGUC → nessuna frase di adeguatezza', first(inp(hgM)).startsWith('Popolazione uroteliale atipica'));
+  check('scarse + altra neoplasia → nessuna frase cellularità', !first(inp({ celluleUroteliali: 'scarse', neoplasiaNonUroteliale: 'si' })).includes('cellularità ridotta'));
+  eq('scarse senza alto grado → resta inadeguato', first(inp({ celluleUroteliali: 'scarse' })), 'Campione non diagnostico per cellularità uroteliale insufficiente.');
+
+  const rI = classify(inp({ ...hgM, celluleUroteliali: 'assenti' }));
+  const aI = rI.alert.find(a => a.tipo === 'cellularitaIncoerente');
+  check('assenti + cellule numerose → avviso solo UI', !!aI && aI.soloUI === true && aI.azioneSuggerita === null);
+  check('…avviso assente dal referto', !buildReferto(inp({ ...hgM, celluleUroteliali: 'assenti' }), rI, {}).includes('verificare la compilazione'));
+  check('scarse + cellule numerose → nessun avviso', !classify(inp({ ...hgM, celluleUroteliali: 'scarse' })).alert.some(a => a.tipo === 'cellularitaIncoerente'));
+  check('assenti + poche cellule → nessun avviso', !classify(inp({ ...hgF, celluleUroteliali: 'assenti' })).alert.some(a => a.tipo === 'cellularitaIncoerente'));
+}
+
 console.log(`\n${fail === 0 ? 'OK' : 'FALLITO'} — ${pass} pass, ${fail} fail`);
 if (failures.length) { console.log('\nFallimenti:'); failures.forEach(f => console.log('  ✗ ' + f)); }
 process.exit(fail === 0 ? 0 : 1);

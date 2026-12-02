@@ -141,6 +141,7 @@ textarea#referto{width:100%;min-height:280px;font-family:ui-monospace,Menlo,Cons
         <option value="pariOSopraSoglia">Pari o sopra la soglia quantitativa per HGUC</option>
       </select>
       <div class="hint" id="hint-soglia"></div>
+      <div class="alert" id="avviso-vincoli" hidden></div>
     </div>
     <div class="field checks">
       <label><input type="checkbox" id="celluleDegenerate"> Cellule diagnostiche degenerate / preservazione subottimale</label>
@@ -180,6 +181,10 @@ textarea#referto{width:100%;min-height:280px;font-family:ui-monospace,Menlo,Cons
     <div id="risultato-promemoria"></div>
 
     <h2 style="margin-top:14px">Referto</h2>
+    <div id="avviso-referto" class="alert" hidden>
+      Il referto è stato modificato a mano: le ultime modifiche ai reperti <b>non</b> sono state applicate.
+      <br><button id="btn-rigenera">Rigenera il referto (perde le modifiche manuali)</button>
+    </div>
     <textarea id="referto" spellcheck="false"></textarea>
     <div class="row">
       <button class="primary" id="btn-copia">Copia negli appunti</button>
@@ -193,7 +198,7 @@ textarea#referto{width:100%;min-height:280px;font-family:ui-monospace,Menlo,Cons
   </section>
 </div>
 
-<aside class="bigino" id="bigino" aria-hidden="true">
+<aside class="bigino" id="bigino" aria-hidden="true" inert>
   <button class="close" id="btn-bigino-close" title="Chiudi">✕</button>
   <h3>Criteri — Sistema di Parigi (TPS 2022)</h3>
 
@@ -235,10 +240,10 @@ textarea#referto{width:100%;min-height:280px;font-family:ui-monospace,Menlo,Cons
   <p>Non declassano automaticamente: generano un avviso. L'eventuale riclassificazione è scelta esplicita del citopatologo.</p>
 </aside>
 
-<script src="tps-data.js?v=0.3.6"></script>
-<script src="classifier.js?v=0.3.6"></script>
-<script src="referto.js?v=0.3.6"></script>
-<script src="app.js?v=0.3.6"></script>
+<script src="tps-data.js?v=0.3.7"></script>
+<script src="classifier.js?v=0.3.7"></script>
+<script src="referto.js?v=0.3.7"></script>
+<script src="app.js?v=0.3.7"></script>
 <script>
 // Registra il SW solo come app autonoma: non in anteprime/iframe e solo su https o localhost.
 var swConsentito = 'serviceWorker' in navigator &&

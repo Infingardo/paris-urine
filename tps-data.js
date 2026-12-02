@@ -5,7 +5,7 @@
     // Fonte unica della versione. Deve restare allineata a package.json, ai
     // parametri ?v= degli script in index.html e a VERSION in sw.js: il test
     // 'coerenza versione' in tests/run.mjs fallisce se divergono.
-    versione: '0.3.6',
+    versione: '0.3.7',
     categoriaEstesa: {
       NON_DIAGNOSTICO: 'Campione inadeguato',
       NHGUC: 'Negativo per carcinoma uroteliale di alto grado (NHGUC)',
@@ -54,6 +54,7 @@
       return 'Campione limitato da ' + (causa || 'elementi oscuranti') +
         ', ma diagnostico per la presenza di cellule neoplastiche.';
     },
+    fraseCellularitaRidottaMaDiagnostico: 'Campione a cellularità ridotta, ma diagnostico per la presenza di cellule fortemente atipiche.',
     fraseValutabileConLimitazioni: function (causa) {
       return 'Valutabile, con limitazioni' + (causa ? ' (' + causa + ')' : '') + '.';
     },

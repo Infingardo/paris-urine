@@ -111,6 +111,14 @@
     if (severo && result.categoria === 'ALTRE_NEOPLASIE') {
       return DATA.fraseLimitatoMaDiagnosticoNeoplastico(causa);
     }
+    // Cellule uroteliali scarse o assenti, ma SHGUC/HGUC: il campione resta diagnostico
+    // e va detto. L'oscuramento severo (sopra) ha la precedenza; questa frase la ha
+    // su "valutabile con limitazioni" da oscuramento moderato.
+    var uroRidotte = input.celluleUroteliali === 'scarse' || input.celluleUroteliali === 'assenti' ||
+      (!input.celluleUroteliali && input.cellularitaAdeguata === false);
+    if (uroRidotte && (result.categoria === 'HGUC' || result.categoria === 'SHGUC')) {
+      return DATA.fraseCellularitaRidottaMaDiagnostico;
+    }
     if (input.oscuramento === 'moderato') return DATA.fraseValutabileConLimitazioni(causa);
     // Nessuna limitazione: l'adeguatezza non va dichiarata esplicitamente (stile referto interno).
     return '';

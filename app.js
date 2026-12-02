@@ -5,7 +5,9 @@
 
   // origine/alertTipo: categoria morfologica e alert da cui e' nata la scelta
   // manuale; servono a invalidarla se il quadro cambia (TPS.sceltaManualeValida).
-  var stato = { manualCategory: null, manualReason: '', origine: null, alertTipo: null, avvisoAnnullata: false };
+  var stato = { manualCategory: null, manualReason: '', origine: null, alertTipo: null, avvisoAnnullata: false,
+    // refertoManuale: il testo e' stato modificato a mano e non va sovrascritto in silenzio.
+    refertoManuale: false };
   function azzeraManuale() {
     stato.manualCategory = null; stato.manualReason = ''; stato.origine = null; stato.alertTipo = null;
   }
@@ -26,6 +28,8 @@
     var open = force != null ? force : !bigino.classList.contains('open');
     bigino.classList.toggle('open', open);
     bigino.setAttribute('aria-hidden', open ? 'false' : 'true');
+    // inert: da chiuso il pannello non riceve focus ne' click (tasto Tab incluso).
+    if (open) bigino.removeAttribute('inert'); else bigino.setAttribute('inert', '');
   }
   $('btn-bigino').addEventListener('click', function () { toggleBigino(); });
   $('btn-bigino-close').addEventListener('click', function () { toggleBigino(false); });
@@ -82,20 +86,24 @@
   }
 
   // ── Vincolo UI: nCellule=0 incompatibile con criteri nucleari ──
+  // Ogni correzione automatica viene detta a schermo (#avviso-vincoli).
   function sincronizzaVincoli(input) {
+    var msg = [];
     // Tipo di neoplasia scritto con scelta ancora "No": vale come "Sì", per non
     // perdere in silenzio il tipo indicato. Da "Possibile" non si cambia.
-    var cambiato = false;
     if (input.nonUrotelialeTipo && $('neoplasiaNonUroteliale').value === 'no') {
       $('neoplasiaNonUroteliale').value = 'si';
-      cambiato = true;
+      msg.push('“Neoplasia non uroteliale” impostata su “Sì” perché è stato indicato il tipo di neoplasia.');
     }
     var qualcheCriterio = input.caratteri.ipercromasia || input.caratteri.membranaIrregolare || input.caratteri.cromatinaGrossolana;
     if (qualcheCriterio && $('nCellule').value === '0') {
       $('nCellule').value = 'sottoSoglia';
-      cambiato = true;
+      msg.push('Numero di cellule portato da “Nessuna” a “Sotto la soglia” perché è stato indicato un criterio nucleare.');
     }
-    return cambiato;
+    var av = $('avviso-vincoli');
+    av.textContent = msg.join(' ');
+    av.hidden = msg.length === 0;
+    return msg.length > 0;
   }
 
   function etichettaSoglia(input) {
@@ -184,12 +192,31 @@
       stato.avvisoAnnullata = true;
     }
     render(input, result);
-    $('referto').value = TPS.buildReferto(input, result, {
+    var testo = TPS.buildReferto(input, result, {
       manualCategory: stato.manualCategory,
       manualReason: stato.manualReason,
       applicaLGUN: true
     });
+    scriviReferto(testo, false);
   }
+
+  // Il referto modificato a mano non viene sovrascritto in silenzio: se i reperti
+  // cambiano, resta com'e' e compare l'avviso con il pulsante per rigenerarlo.
+  var ultimoGenerato = '';
+  function scriviReferto(testo, forza) {
+    ultimoGenerato = testo;
+    if (stato.refertoManuale && !forza) {
+      $('avviso-referto').hidden = $('referto').value === testo;
+      return;
+    }
+    stato.refertoManuale = false;
+    $('referto').value = testo;
+    $('avviso-referto').hidden = true;
+  }
+  $('referto').addEventListener('input', function () {
+    stato.refertoManuale = $('referto').value !== ultimoGenerato;
+  });
+  $('btn-rigenera').addEventListener('click', function () { scriviReferto(ultimoGenerato, true); });
 
   // ── Eventi ───────────────────────────────────────────
   ['campione','celluleUroteliali','oscuramento','ncRatio',
@@ -212,6 +239,7 @@
     $('car-ipercromasia').value = '';
     $('nCellule').value = '0';
     azzeraManuale();
+    stato.refertoManuale = false;
     aggiorna();
   });
 

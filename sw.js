@@ -2,7 +2,7 @@
 // (verificato dal test 'coerenza versione'). Gli asset sono precaricati con lo stesso
 // parametro usato da index.html: un deploy cambia le URL, quindi il vecchio JS non puo'
 // piu' essere servito insieme al nuovo HTML.
-const VERSION = '0.3.6';
+const VERSION = '0.3.7';
 const CACHE = 'paris-v' + VERSION;
 const ASSETS = [
   './', './index.html', './manifest.json',
@@ -28,7 +28,11 @@ self.addEventListener('fetch', e => {
   if (isDoc) {
     e.respondWith(
       fetch(e.request)
-        .then(r => { caches.open(CACHE).then(c => c.put(e.request, r.clone())); return r; })
+        .then(r => {
+          // Solo risposte valide in cache: una pagina d'errore non deve diventare la copia offline.
+          if (r && r.ok) { const cp = r.clone(); caches.open(CACHE).then(c => c.put(e.request, cp)); }
+          return r;
+        })
         .catch(() => caches.match(e.request).then(m => m || caches.match('./index.html')))
     );
   } else {

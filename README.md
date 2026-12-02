@@ -44,6 +44,13 @@ un avviso solo a schermo); Sì (morfologia non uroteliale → Altra neoplasia). 
 severo una neoplasia non uroteliale è "limitato, ma diagnostico". Scrivere il tipo di neoplasia
 con la scelta su "No" la porta a "Sì".
 
+La versione 0.3.7: con cellule uroteliali scarse o assenti ma categoria SHGUC/HGUC il referto
+dice "Campione a cellularità ridotta, ma diagnostico per la presenza di cellule fortemente
+atipiche."; "assenti" con cellule diagnostiche numerose dà un avviso a schermo. Il referto
+modificato a mano non viene più sovrascritto in silenzio (avviso e pulsante "Rigenera"); le
+correzioni automatiche dei campi sono segnalate; il service worker non mette in cache pagine
+d'errore; il pannello dei criteri chiuso non riceve il focus.
+
 ## Uso
 
 Aprire `index.html` in un browser (doppio clic) oppure installarla come PWA da

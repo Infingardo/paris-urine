@@ -241,6 +241,17 @@
       }
     }
 
+    // "Assenti o non valutabili" con cellule diagnostiche numerose: quasi certamente
+    // un errore di compilazione. Solo avviso a schermo, la categoria non cambia.
+    if (statoUroteliali(input) === 'assenti' && input.nCellule === 'pariOSopraSoglia') {
+      out.alert.push({
+        tipo: 'cellularitaIncoerente',
+        messaggio: 'Cellule uroteliali indicate come assenti o non valutabili, ma cellule diagnostiche numerose: verificare la compilazione.',
+        azioneSuggerita: null,
+        soloUI: true
+      });
+    }
+
     if (reperti.squamoseAtipiche)
       out.promemoria.push('Cellule squamose atipiche: descrivere separatamente; non includere nella categoria AUC.');
     if (reperti.ghiandolariAtipiche)
