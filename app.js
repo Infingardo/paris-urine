@@ -89,9 +89,30 @@
   }
 
   // ── Vincolo UI: nCellule=0 incompatibile con criteri nucleari ──
+  // Campi di atipia uroteliale: mutuamente esclusivi con "Cellule uroteliali = Assenti".
+  var CAMPI_ATIPIA = ['ncRatio', 'car-ipercromasia', 'car-membrana', 'car-cromatina', 'nCellule', 'celluleDegenerate'];
+  var VALORE_NEUTRO = { ncRatio: '<0.5', 'car-ipercromasia': '', nCellule: '0' };
+
   // Ogni correzione automatica viene detta a schermo (#avviso-vincoli).
   function sincronizzaVincoli(input) {
     var cambiato = false;
+    var assenti = $('celluleUroteliali').value === 'assenti';
+    var azzerati = false;
+    CAMPI_ATIPIA.forEach(function (id) {
+      var el = $(id);
+      if (assenti) {
+        if (el.type === 'checkbox') { if (el.checked) { el.checked = false; azzerati = true; } }
+        else if (el.value !== VALORE_NEUTRO[id]) { el.value = VALORE_NEUTRO[id]; azzerati = true; }
+      }
+      el.disabled = assenti;
+    });
+    if (azzerati) {
+      stato.avvisiVincoli.celluleUroteliali = 'Cellule uroteliali “Assenti”: i campi di atipia uroteliale sono stati azzerati e disattivati.';
+      delete stato.avvisiVincoli.nCellule;   // la correzione precedente su nCellule non vale piu'
+      cambiato = true;
+      // i criteri appena azzerati non devono far scattare la regola su nCellule
+      input = leggiInput();
+    }
     // Tipo di neoplasia scritto con scelta ancora "No": vale come "Sì", per non
     // perdere in silenzio il tipo indicato. Da "Possibile" non si cambia.
     if (input.nonUrotelialeTipo && $('neoplasiaNonUroteliale').value === 'no') {

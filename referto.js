@@ -90,9 +90,9 @@
     return righe.join(' ');
   }
 
-  // Dipende da cellularità, oscuramento e categoria FINALE del classificatore.
-  // Dopo la regola 4, un campione severamente oscurato o ipocellulare è già
-  // NON_DIAGNOSTICO salvo cellule SHGUC/HGUC: qui distinguiamo solo la formulazione.
+  // Dipende da cellularità, oscuramento e categoria FINALE. Dopo la regola 4 un
+  // campione severamente oscurato o ipocellulare è NON_DIAGNOSTICO solo se privo di
+  // cellule atipiche (AUC, SHGUC, HGUC, altre neoplasie): qui si sceglie la formulazione.
   // categoriaFinale: categoria dopo l'eventuale riclassificazione manuale. Le frasi
   // "ma diagnostico" seguono la categoria FINALE: "cellule fortemente atipiche" e'
   // linguaggio da SHGUC/HGUC e non puo' stare sopra un AUC (indicazione di Filippo).
@@ -124,13 +124,15 @@
       return DATA.fraseCellularitaRidottaMaDiagnostico;
     }
     // AUC con cellularita' ridotta e/o oscuramento severo: un campione con cellule
-    // atipiche e' adeguato (TPS 2.0, indicazione di Filippo). Oggi ci si arriva solo
-    // per riclassificazione manuale da SHGUC, perche' la regola 4 del classificatore
-    // manda a ND l'AUC calcolato in queste condizioni.
+    // atipiche e' adeguato per definizione (TPS 2.0, cap. 2, Fig. 2.1; vedi regola 4
+    // in classifier.js). La frase riporta grado e causa effettivi dell'oscuramento;
+    // l'oscuramento moderato compare solo insieme alla cellularita' ridotta, da solo
+    // resta "Valutabile, con limitazioni".
     if (cat === 'AUC' && (uroRidotte || severo)) {
       var limiti = [];
       if (uroRidotte) limiti.push('cellularità ridotta');
-      if (severo) limiti.push('oscuramento parziale');
+      if (severo || input.oscuramento === 'moderato')
+        limiti.push('oscuramento ' + (severo ? 'severo' : 'moderato') + (causa ? ' da ' + causa : ''));
       return DATA.fraseAdeguatoAUC(limiti.join(' e '));
     }
     if (input.oscuramento === 'moderato') return DATA.fraseValutabileConLimitazioni(causa);

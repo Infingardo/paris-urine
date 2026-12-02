@@ -38,6 +38,10 @@
       throw new RangeError('neoplasiaNonUroteliale non valido: ' + JSON.stringify(input.neoplasiaNonUroteliale));
     if (input.oscuramento != null && !OSCURAMENTO_VALIDI[input.oscuramento])
       throw new RangeError('oscuramento non valido: ' + JSON.stringify(input.oscuramento));
+    // Cellule uroteliali assenti e popolazione uroteliale atipica sono mutuamente
+    // esclusive (indicazione di Filippo): l'interfaccia lo impedisce, l'API lo rifiuta.
+    if (input.celluleUroteliali === 'assenti' && input.nCellule != null && input.nCellule !== '0')
+      throw new RangeError('celluleUroteliali "assenti" incompatibile con nCellule ' + JSON.stringify(input.nCellule));
     var ip = input.caratteri && input.caratteri.ipercromasia;
     if (typeof ip === 'string' && ip !== '' && !IPER_VALIDI[ip])
       throw new RangeError('ipercromasia non valida: ' + JSON.stringify(ip));
@@ -121,6 +125,11 @@
       return finalize(out, reperti, input);
     }
 
+    // Criteri di adeguatezza (usati dalla regola 4, solo in assenza di atipie).
+    var severo = input.oscuramento === 'severo';
+    var uro = statoUroteliali(input);
+    var inadeguato = severo || uro !== 'adeguate';
+
     // Senza popolazione atipica (nCellule = 0) i rami di alto grado e AUC non si applicano.
     var popolazioneAtipica = nCel !== '0';
 
@@ -148,22 +157,6 @@
       }
     }
 
-    // Regola 4 — non diagnostico: l'inadeguatezza (oscuramento severo o cellularità
-    // insufficiente) prevale su AUC / NHGUC / LGUN, ma NON su SHGUC/HGUC — cellule
-    // francamente maligne rendono il campione diagnostico per definizione.
-    if (!out.categoria) {
-      var severo = input.oscuramento === 'severo';
-      var uro = statoUroteliali(input);
-      if (severo || uro !== 'adeguate') {
-        out.categoria = 'NON_DIAGNOSTICO';
-        out.motivazione.push(severo
-          ? 'Valutazione compromessa da elementi oscuranti'
-          : uro === 'assenti'
-            ? 'Cellule uroteliali assenti o non valutabili'
-            : 'Cellularità uroteliale insufficiente per la valutazione');
-      }
-    }
-
     // Regola 5 — cellule uroteliali atipiche (AUC). Richiede popolazione atipica.
     if (!out.categoria && popolazioneAtipica) {
       if (nc === '0.5-0.7' && crit !== 'assenti') {
@@ -177,9 +170,27 @@
           messaggio: 'N/C ≥ 0.7 con criteri nucleari di alto grado incompleti (l’ipercromasia lieve-moderata non conta per l’alto grado): considerare SHGUC secondo giudizio se l’atipia è marcata.',
           azioneSuggerita: 'SHGUC'
         });
-      } else if (nc === '>=0.7' && crit === 'assenti') {
+      } else if (nc === '>=0.7' && crit === 'assenti' && !inadeguato) {
         out.promemoria.push('N/C elevato isolato: non sufficiente per AUC; escludere cellule basali, strumentazione e degenerazione.');
       }
+    }
+
+    // Regola 4 — non diagnostico. Fonte: The Paris System for Reporting Urinary
+    // Cytology, 2nd ed. (Wojcik EM, Kurtycz DFI, Rosenthal DL, eds. Springer 2022),
+    // cap. 2 "Adequacy of Urine Specimens", algoritmo di adeguatezza (Fig. 2.1): il
+    // primo nodo e' "Presence of any atypical, suspicious, or malignant cells?". Se si'
+    // (AUC, SHGUC, HGUC, altre neoplasie) il campione e' adeguato per definizione,
+    // qualunque siano volume, cellularita' o oscuramento; solo in assenza di atipie si
+    // applicano i criteri di adeguatezza, che separano NHGUC (e LGUN) da ND.
+    // Se oscuramento o degenerazione impediscono di stabilire se le cellule siano
+    // atipiche, il citopatologo non seleziona AUC a monte e il caso resta ND.
+    if (!out.categoria && inadeguato) {
+      out.categoria = 'NON_DIAGNOSTICO';
+      out.motivazione.push(severo
+        ? 'Valutazione compromessa da elementi oscuranti'
+        : uro === 'assenti'
+          ? 'Cellule uroteliali assenti o non valutabili'
+          : 'Cellularità uroteliale insufficiente per la valutazione');
     }
 
     // Regola 6 — LGUN non e' piu' una categoria autonoma in TPS 2.0. Un autentico
@@ -239,17 +250,6 @@
           soloUI: true
         });
       }
-    }
-
-    // "Assenti o non valutabili" con cellule diagnostiche numerose: quasi certamente
-    // un errore di compilazione. Solo avviso a schermo, la categoria non cambia.
-    if (statoUroteliali(input) === 'assenti' && input.nCellule === 'pariOSopraSoglia') {
-      out.alert.push({
-        tipo: 'cellularitaIncoerente',
-        messaggio: 'Cellule uroteliali indicate come assenti o non valutabili, ma cellule diagnostiche numerose: verificare la compilazione.',
-        azioneSuggerita: null,
-        soloUI: true
-      });
     }
 
     if (reperti.squamoseAtipiche)

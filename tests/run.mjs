@@ -154,10 +154,11 @@ check('#25 campione malformato lancia RangeError', (() => {
   catch (e) { return e instanceof RangeError; }
 })());
 
-// 26 — reorder: oscuramento severo + morfologia da AUC → NON_DIAGNOSTICO (inadeguatezza prevale su AUC)
-eq('#26 severo + morfologia AUC → ND',
+// 26 — oscuramento severo + morfologia AUC → AUC: un campione con cellule atipiche e'
+// adeguato per definizione (TPS 2.0, cap. 2, Fig. 2.1). Fino alla 0.3.6 dava ND.
+eq('#26 severo + morfologia AUC → AUC (TPS 2.0: atipie = adeguato)',
   classify(inp({ oscuramento: 'severo', ncRatio: '0.5-0.7', caratteri: { ipercromasia: true }, nCellule: 'sottoSoglia' })).categoria,
-  'NON_DIAGNOSTICO');
+  'AUC');
 
 // purezza: classify non muta l'input
 const inMut = inp({ ncRatio: '>=0.7', caratteri: { ipercromasia: true, membranaIrregolare: true }, nCellule: 'sottoSoglia' });
@@ -310,9 +311,9 @@ const tN = buildReferto(iN, rN, {});
 check('N — dicitura "atipica" presente', /Popolazione uroteliale atipica/.test(tN));
 check('N — nessun quantificatore few/many su AUC', !/“(few|many)”/.test(tN));
 
-// J — oscuramento severo + AUC-morfologia → ND, adeguatezza dice "non valutabile per <causa>"
-const iJ = inp({ campione: 'spontanea', oscuramento: 'severo', oscuramentoCausa: 'sangue',
-  ncRatio: '0.5-0.7', caratteri: { ipercromasia: true }, nCellule: 'sottoSoglia' });
+// J — oscuramento severo senza atipie → ND, adeguatezza dice "non valutabile per <causa>".
+// (Fino alla 0.3.6 usava una morfologia AUC, che ora rende il campione adeguato: TPS 2.0.)
+const iJ = inp({ campione: 'spontanea', oscuramento: 'severo', oscuramentoCausa: 'sangue' });
 const tJ = buildReferto(iJ, classify(iJ), {});
 check('J — categoria ND nel testo', /CAMPIONE INADEGUATO secondo The Paris System \(TPS\) 2022\./.test(tJ));
 check('J — adeguatezza "non valutabile per sangue"', /Campione non valutabile per sangue\./.test(tJ));
@@ -486,7 +487,8 @@ section('0.3.4 — validità della riclassificazione manuale');
 section('0.3.4 — paragrafo citomorfologico coerente con i reperti');
 {
   // (a) ND: solo la frase di adeguatezza, nessuna descrizione citomorfologica
-  const iA = inp({ oscuramento: 'severo', ncRatio: '0.5-0.7', nCellule: 'sottoSoglia', caratteri: { membranaIrregolare: true, ipercromasia: 'lieve' } });
+  // popolazione con N/C alto isolato (nessun criterio): non e' AUC, quindi il campione oscurato resta ND
+  const iA = inp({ oscuramento: 'severo', ncRatio: '>=0.7', nCellule: 'sottoSoglia' });
   const rA = classify(iA); eq('a — ND', rA.categoria, 'NON_DIAGNOSTICO');
   const tA = buildReferto(iA, rA, {});
   eq('a — ND oscuramento: solo adeguatezza', tA.split('\n')[0], 'Campione non valutabile per elementi oscuranti.');
@@ -561,9 +563,14 @@ section('0.3.5 — cellule uroteliali esplicite, etichetta CAMPIONE INADEGUATO')
   eq('assenti + oscuramento severo → prevale la frase sugli oscuranti', buildReferto(iOs, classify(iOs), {}).split('\n')[0], 'Campione non valutabile per flogosi.');
   check('oscuramento severo → etichetta CAMPIONE INADEGUATO', /^CAMPIONE INADEGUATO secondo/m.test(buildReferto(iOs, classify(iOs), {})));
 
-  eq('assenti + AUC morfologica → ND', classify(inp({ celluleUroteliali: 'assenti', ncRatio: '0.5-0.7', nCellule: 'sottoSoglia', caratteri: { ipercromasia: 'lieve' } })).categoria, 'NON_DIAGNOSTICO');
+  // assenti + popolazione uroteliale atipica: combinazione impossibile → errore esplicito
+  { let e = null; try { classify(inp({ celluleUroteliali: 'assenti', ncRatio: '0.5-0.7', nCellule: 'sottoSoglia', caratteri: { ipercromasia: 'lieve' } })); } catch (x) { e = x; }
+    check('assenti + AUC morfologica → RangeError', e instanceof RangeError); }
+  eq('scarse + AUC morfologica → AUC (adeguato per definizione)', classify(inp({ celluleUroteliali: 'scarse', ncRatio: '0.5-0.7', nCellule: 'sottoSoglia', caratteri: { ipercromasia: 'lieve' } })).categoria, 'AUC');
   eq('scarse + criteri HGUC → resta HGUC', classify(inp({ celluleUroteliali: 'scarse', ncRatio: '>=0.7', nCellule: 'pariOSopraSoglia', caratteri: { ipercromasia: 'severa', membranaIrregolare: true } })).categoria, 'HGUC');
-  eq('assenti + criteri SHGUC → resta SHGUC', classify(inp({ celluleUroteliali: 'assenti', ncRatio: '>=0.7', nCellule: 'sottoSoglia', caratteri: { ipercromasia: 'severa', membranaIrregolare: true } })).categoria, 'SHGUC');
+  { let e = null; try { classify(inp({ celluleUroteliali: 'assenti', ncRatio: '>=0.7', nCellule: 'sottoSoglia', caratteri: { ipercromasia: 'severa', membranaIrregolare: true } })); } catch (x) { e = x; }
+    check('assenti + criteri SHGUC → RangeError', e instanceof RangeError); }
+  eq('scarse + criteri SHGUC → SHGUC', classify(inp({ celluleUroteliali: 'scarse', ncRatio: '>=0.7', nCellule: 'sottoSoglia', caratteri: { ipercromasia: 'severa', membranaIrregolare: true } })).categoria, 'SHGUC');
   eq('assenti + altra neoplasia → ALTRE_NEOPLASIE', classify(inp({ celluleUroteliali: 'assenti', reperti: { nonUroteliale: true } })).categoria, 'ALTRE_NEOPLASIE');
 
   let err = null; try { classify(inp({ celluleUroteliali: 'poche' })); } catch (e) { err = e; }
@@ -670,7 +677,7 @@ section('0.3.7 — cellularità ridotta ma diagnostico, avviso incoerenza');
 
   check('scarse + HGUC → frase cellularità ridotta', first(inp({ ...hgM, celluleUroteliali: 'scarse' })).startsWith(FR + ' Popolazione uroteliale atipica'));
   eq('scarse + HGUC → categoria HGUC', classify(inp({ ...hgM, celluleUroteliali: 'scarse' })).categoria, 'HGUC');
-  check('assenti + SHGUC → frase cellularità ridotta', first(inp({ ...hgF, celluleUroteliali: 'assenti' })).startsWith(FR));
+  check('scarse + SHGUC → frase cellularità ridotta', first(inp({ ...hgF, celluleUroteliali: 'scarse' })).startsWith(FR));
   check('legacy cellularitaAdeguata=false + HGUC → frase', first(inp({ ...hgM, cellularitaAdeguata: false })).startsWith(FR));
   check('scarse + HGUC + oscuramento moderato → prevale cellularità', first(inp({ ...hgM, celluleUroteliali: 'scarse', oscuramento: 'moderato', oscuramentoCausa: 'sangue' })).startsWith(FR));
   check('scarse + HGUC + oscuramento severo → prevale oscuramento', first(inp({ ...hgM, celluleUroteliali: 'scarse', oscuramento: 'severo', oscuramentoCausa: 'sangue' })).startsWith('Campione limitato da sangue, ma diagnostico per la presenza di cellule fortemente atipiche.'));
@@ -678,12 +685,10 @@ section('0.3.7 — cellularità ridotta ma diagnostico, avviso incoerenza');
   check('scarse + altra neoplasia → nessuna frase cellularità', !first(inp({ celluleUroteliali: 'scarse', neoplasiaNonUroteliale: 'si' })).includes('cellularità ridotta'));
   eq('scarse senza alto grado → resta inadeguato', first(inp({ celluleUroteliali: 'scarse' })), 'Campione non diagnostico per cellularità uroteliale insufficiente.');
 
-  const rI = classify(inp({ ...hgM, celluleUroteliali: 'assenti' }));
-  const aI = rI.alert.find(a => a.tipo === 'cellularitaIncoerente');
-  check('assenti + cellule numerose → avviso solo UI', !!aI && aI.soloUI === true && aI.azioneSuggerita === null);
-  check('…avviso assente dal referto', !buildReferto(inp({ ...hgM, celluleUroteliali: 'assenti' }), rI, {}).includes('verificare la compilazione'));
-  check('scarse + cellule numerose → nessun avviso', !classify(inp({ ...hgM, celluleUroteliali: 'scarse' })).alert.some(a => a.tipo === 'cellularitaIncoerente'));
-  check('assenti + poche cellule → nessun avviso', !classify(inp({ ...hgF, celluleUroteliali: 'assenti' })).alert.some(a => a.tipo === 'cellularitaIncoerente'));
+  // "assenti" con popolazione atipica non e' piu' un avviso: e' rifiutato (combinazione impossibile)
+  { let e = null; try { classify(inp({ ...hgM, celluleUroteliali: 'assenti' })); } catch (x) { e = x; }
+    check('assenti + cellule numerose → RangeError', e instanceof RangeError); }
+  check('assenti senza popolazione atipica → ammesso (ND)', classify(inp({ celluleUroteliali: 'assenti', nCellule: '0' })).categoria === 'NON_DIAGNOSTICO');
 }
 
 section('0.3.7 — adeguatezza sulla categoria finale; LGUN');
@@ -700,9 +705,11 @@ section('0.3.7 — adeguatezza sulla categoria finale; LGUN');
   check('…riclassificato ad AUC: niente "fortemente atipiche"', !buildReferto(iSc, classify(iSc), giu).includes('fortemente atipiche'));
 
   const iOs = inp({ ...sh, oscuramento: 'severo', oscuramentoCausa: 'sangue' });
-  check('SHGUC + oscuramento severo → AUC manuale: oscuramento parziale', first(iOs, giu).startsWith('Adeguato (oscuramento parziale, ma diagnostico per la presenza di cellule uroteliali atipiche).'));
-  const iBoth = inp({ ...sh, celluleUroteliali: 'assenti', oscuramento: 'severo' });
-  check('entrambi i limiti → "cellularità ridotta e oscuramento parziale"', first(iBoth, giu).startsWith('Adeguato (cellularità ridotta e oscuramento parziale, ma diagnostico'));
+  check('SHGUC + oscuramento severo → AUC manuale: grado e causa', first(iOs, giu).startsWith('Adeguato (oscuramento severo da sangue, ma diagnostico per la presenza di cellule uroteliali atipiche).'));
+  const iBoth = inp({ ...sh, celluleUroteliali: 'scarse', oscuramento: 'severo', oscuramentoCausa: 'sangue' });
+  check('entrambi i limiti → "cellularità ridotta e oscuramento severo da sangue"', first(iBoth, giu).startsWith('Adeguato (cellularità ridotta e oscuramento severo da sangue, ma diagnostico per la presenza di cellule uroteliali atipiche).'));
+  const iNoC = inp({ ...sh, oscuramento: 'severo' });
+  check('oscuramento severo senza causa → "oscuramento severo"', first(iNoC, giu).startsWith('Adeguato (oscuramento severo, ma diagnostico'));
 
   const iH = inp({ ...sh, nCellule: 'pariOSopraSoglia', celluleUroteliali: 'scarse' });
   check('HGUC → SHGUC manuale: resta frase alto grado', first(iH, { manualCategory: 'SHGUC', manualReason: 'polyomavirus/decoy cells' }).startsWith(FR_HG));
@@ -717,6 +724,36 @@ section('0.3.7 — adeguatezza sulla categoria finale; LGUN');
   eq('LGUN su washing → NHGUC/LGUN', rL.categoria + '/' + rL.qualificatore, 'NHGUC/LGUN');
   check('promemoria pitfall cluster pseudopapillari', rL.promemoria.some(p => /cluster pseudopapillari di cellule uroteliali benigne da trauma meccanico/.test(p)));
   check('LGUN su spontanea → nessun promemoria strumentale', classify(inp({ reperti: { papillareFibrovascolare: true } })).promemoria.length === 0);
+}
+
+section('0.3.7 — regola di adeguatezza TPS 2.0 (cap. 2, Fig. 2.1)');
+{
+  const auc = { ncRatio: '0.5-0.7', nCellule: 'sottoSoglia', caratteri: { ipercromasia: 'lieve' } };
+  const first = i => buildReferto(i, classify(i), {}).split('\n')[0];
+
+  // AUC calcolato: adeguato per definizione, con la frase dinamica
+  const iS = inp({ ...auc, celluleUroteliali: 'scarse' });
+  eq('AUC + scarse → AUC', classify(iS).categoria, 'AUC');
+  check('AUC + scarse → frase', first(iS).startsWith('Adeguato (cellularità ridotta, ma diagnostico per la presenza di cellule uroteliali atipiche). Popolazione uroteliale atipica'));
+  const iO = inp({ ...auc, oscuramento: 'severo', oscuramentoCausa: 'sangue e flogosi' });
+  eq('AUC + oscuramento severo → AUC', classify(iO).categoria, 'AUC');
+  check('AUC + oscuramento severo → frase con grado e causa', first(iO).startsWith('Adeguato (oscuramento severo da sangue e flogosi, ma diagnostico'));
+  const iSM = inp({ ...auc, celluleUroteliali: 'scarse', oscuramento: 'moderato', oscuramentoCausa: 'sangue' });
+  check('AUC + scarse + moderato → entrambi', first(iSM).startsWith('Adeguato (cellularità ridotta e oscuramento moderato da sangue, ma diagnostico'));
+  const iM = inp({ ...auc, oscuramento: 'moderato', oscuramentoCausa: 'sangue' });
+  check('AUC + solo moderato → frase moderata invariata', first(iM).startsWith('Valutabile, con limitazioni (sangue).'));
+  check('AUC + legacy cellularitaAdeguata=false → frase', first(inp({ ...auc, cellularitaAdeguata: false })).startsWith('Adeguato (cellularità ridotta'));
+  check('AUC + severo → referto categoria AUC', /^CELLULE UROTELIALI ATIPICHE \(AUC\) secondo/m.test(buildReferto(iO, classify(iO), {})));
+  check('AUC + severo → nessun "fortemente atipiche"', !buildReferto(iO, classify(iO), {}).includes('fortemente'));
+
+  // senza atipie i criteri di adeguatezza continuano ad applicarsi
+  eq('nessuna atipia + scarse → ND', classify(inp({ celluleUroteliali: 'scarse' })).categoria, 'NON_DIAGNOSTICO');
+  eq('nessuna atipia + oscuramento severo → ND', classify(inp({ oscuramento: 'severo' })).categoria, 'NON_DIAGNOSTICO');
+  eq('LGUN + scarse → ND', classify(inp({ celluleUroteliali: 'scarse', reperti: { papillareFibrovascolare: true } })).categoria, 'NON_DIAGNOSTICO');
+  const iNC = inp({ oscuramento: 'severo', ncRatio: '>=0.7', nCellule: 'sottoSoglia' });
+  eq('N/C alto isolato + severo → ND', classify(iNC).categoria, 'NON_DIAGNOSTICO');
+  check('…senza promemoria "N/C elevato isolato" (invariato)', !classify(iNC).promemoria.some(p => /N\/C elevato isolato/.test(p)));
+  check('N/C alto isolato senza inadeguatezza → promemoria presente', classify(inp({ ncRatio: '>=0.7', nCellule: 'sottoSoglia' })).promemoria.some(p => /N\/C elevato isolato/.test(p)));
 }
 
 console.log(`\n${fail === 0 ? 'OK' : 'FALLITO'} — ${pass} pass, ${fail} fail`);

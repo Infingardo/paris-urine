@@ -89,7 +89,7 @@ textarea#referto{width:100%;min-height:280px;font-family:ui-monospace,Menlo,Cons
         <option value="scarse">Scarse — cellularità insufficiente</option>
         <option value="assenti">Assenti o non valutabili</option>
       </select>
-      <div class="hint">Scarse o assenti → campione inadeguato, salvo cellule SHGUC/HGUC.</div>
+      <div class="hint">Senza cellule atipiche, scarse o assenti → campione inadeguato. Con cellule atipiche (AUC o superiore) il campione è adeguato per definizione (TPS 2.0). “Assenti” disattiva i campi di atipia uroteliale.</div>
     </div>
 
     <div class="field">
@@ -205,7 +205,7 @@ textarea#referto{width:100%;min-height:280px;font-family:ui-monospace,Menlo,Cons
   <h4>Categorie</h4>
   <dl>
     <dt>ND — Campione inadeguato</dt>
-    <dd>Campione non valutabile per oscuramento severo, cellule uroteliali scarse o assenti/non valutabili, in assenza di cellule francamente maligne.</dd>
+    <dd>Solo in assenza di cellule atipiche, sospette o maligne: oscuramento severo, cellule uroteliali scarse o assenti/non valutabili. Se oscuramento o degenerazione impediscono di dire se le cellule siano atipiche, non si seleziona AUC e il caso resta ND.</dd>
     <dt>NHGUC — Negativo per alto grado</dt>
     <dd>Assenza di criteri per AUC o categoria superiore. Include quadri reattivi, litiasici, post-terapia, virali.</dd>
     <dt>AUC — Cellule uroteliali atipiche</dt>
@@ -233,7 +233,7 @@ textarea#referto{width:100%;min-height:280px;font-family:ui-monospace,Menlo,Cons
 
   <h4>Adeguatezza</h4>
   <p>TPS 2.0 propone criteri orientativi: urine spontanee &gt;25 mL (ThinPrep) o &gt;30 mL (SurePath); campioni strumentati &gt;20 cellule uroteliali/10 HPF, 10–20 limitati, &lt;10 non diagnostici.</p>
-  <p>La presenza di cellule francamente sospette o maligne, con criteri SHGUC/HGUC, rende il campione diagnostico per quella categoria anche se limitato. Atipie minori / AUC <b>non</b> superano automaticamente una grave inadeguatezza del campione.</p>
+  <p>Primo nodo dell’algoritmo di adeguatezza (TPS 2.0, cap. 2, Fig. 2.1): ci sono cellule atipiche, sospette o maligne? Se sì (AUC, SHGUC, HGUC, altre neoplasie) il campione è <b>adeguato per definizione</b>, qualunque siano volume, cellularità o oscuramento. Solo in assenza di atipie i criteri quantitativi separano NHGUC da ND.</p>
 
   <h4>Fattori confondenti</h4>
   <p>Polyomavirus / decoy cells ed effetto terapia (BCG, chemio, RT) mimano l'HGUC; la litiasi dà atipie reattive.</p>
