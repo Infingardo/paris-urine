@@ -8,6 +8,7 @@
   var CAMPIONI_VALIDI = { spontanea: 1, cateterismo: 1, washing: 1, alteVie: 1 };
   var OSCURAMENTO_VALIDI = { 'assente-lieve': 1, moderato: 1, severo: 1 };
   var UROTELIALI_VALIDI = { adeguate: 1, scarse: 1, assenti: 1 };
+  var NONUROT_VALIDI = { no: 1, possibile: 1, si: 1 };
   // Ipercromasia graduata (TPS): 'lieve' = lieve-moderata (criterio solo per AUC),
   // 'severa' = moderata-severa (criterio per l'asse di alto grado). true e' accettato
   // per retrocompatibilita' ed equivale a 'severa'; false/'' = assente.
@@ -31,6 +32,8 @@
       throw new RangeError('campione non valido: ' + JSON.stringify(input.campione));
     if (input.celluleUroteliali != null && input.celluleUroteliali !== '' && !UROTELIALI_VALIDI[input.celluleUroteliali])
       throw new RangeError('celluleUroteliali non valido: ' + JSON.stringify(input.celluleUroteliali));
+    if (input.neoplasiaNonUroteliale != null && input.neoplasiaNonUroteliale !== '' && !NONUROT_VALIDI[input.neoplasiaNonUroteliale])
+      throw new RangeError('neoplasiaNonUroteliale non valido: ' + JSON.stringify(input.neoplasiaNonUroteliale));
     if (input.oscuramento != null && !OSCURAMENTO_VALIDI[input.oscuramento])
       throw new RangeError('oscuramento non valido: ' + JSON.stringify(input.oscuramento));
     var ip = input.caratteri && input.caratteri.ipercromasia;
@@ -43,6 +46,16 @@
   function statoUroteliali(input) {
     if (input.celluleUroteliali) return input.celluleUroteliali;
     return input.cellularitaAdeguata === false ? 'scarse' : 'adeguate';
+  }
+
+  // Neoplasia non uroteliale: 'no' | 'possibile' | 'si'.
+  //   'si'        = morfologia non uroteliale ("non mi pare un HGUC") → ALTRE_NEOPLASIE
+  //   'possibile' = carcinoma di alto grado di origine da definire ("mi pare HGUC, ma
+  //                 servono storia e imaging") → categoria dai criteri + nota
+  // Il vecchio booleano reperti.nonUroteliale === true equivale a 'si'.
+  function statoNonUroteliale(input) {
+    if (input.neoplasiaNonUroteliale) return input.neoplasiaNonUroteliale;
+    return (input.reperti && input.reperti.nonUroteliale) ? 'si' : 'no';
   }
 
   // Soglia quantitativa ORIENTATIVA tra SHGUC e HGUC. Valori da TPS 1.0
@@ -98,12 +111,12 @@
       promemoria: []
     };
 
-    // Regola 1 — cellule non uroteliali
-    if (reperti.nonUroteliale) {
+    // Regola 1 — morfologia non uroteliale
+    if (statoNonUroteliale(input) === 'si') {
       out.categoria = 'ALTRE_NEOPLASIE';
-      out.motivazione.push('Cellule non uroteliali atipiche' +
+      out.motivazione.push('Cellule neoplastiche non uroteliali' +
         (input.nonUrotelialeTipo ? ' (' + input.nonUrotelialeTipo + ')' : ''));
-      return finalize(out, reperti);
+      return finalize(out, reperti, input);
     }
 
     // Senza popolazione atipica (nCellule = 0) i rami di alto grado e AUC non si applicano.
@@ -184,11 +197,11 @@
       out.motivazione.push('Assenza di criteri per AUC o categoria superiore');
     }
 
-    return finalize(out, reperti);
+    return finalize(out, reperti, input);
   }
 
   // finalize: aggiunge SOLO alert — non modifica mai la categoria.
-  function finalize(out, reperti) {
+  function finalize(out, reperti, input) {
     var atipica = out.categoria === 'AUC' || out.categoria === 'SHGUC' || out.categoria === 'HGUC';
 
     if ((reperti.polyoma || reperti.effettoTerapia) && atipica) {
@@ -209,6 +222,22 @@
       });
     }
 
+    // "Possibile carcinoma di alto grado, origine da definire": la categoria resta
+    // quella dei criteri; la nota va nel referto solo se la categoria e' SHGUC/HGUC,
+    // altrimenti un avviso solo-UI segnala l'incoerenza con i criteri inseriti.
+    if (statoNonUroteliale(input) === 'possibile') {
+      if (out.categoria === 'SHGUC' || out.categoria === 'HGUC') {
+        out.promemoria.push('Il quadro morfologico è di carcinoma di alto grado; non è possibile escludere su base citologica un’origine non uroteliale (primitiva o secondaria). Si consiglia correlazione con storia clinica e imaging.');
+      } else {
+        out.alert.push({
+          tipo: 'possibileIncoerente',
+          messaggio: 'Indicato “possibile carcinoma di alto grado, origine da definire”, ma N/C e criteri inseriti non raggiungono SHGUC: rivedere i criteri o la scelta.',
+          azioneSuggerita: null,
+          soloUI: true
+        });
+      }
+    }
+
     if (reperti.squamoseAtipiche)
       out.promemoria.push('Cellule squamose atipiche: descrivere separatamente; non includere nella categoria AUC.');
     if (reperti.ghiandolariAtipiche)
@@ -217,7 +246,7 @@
     return out;
   }
 
-  var api = { CATEGORIE: CATEGORIE, criteriLevel: criteriLevel, statoUroteliali: statoUroteliali, sogliaOrientativa: sogliaOrientativa, classify: classify };
+  var api = { CATEGORIE: CATEGORIE, criteriLevel: criteriLevel, statoUroteliali: statoUroteliali, statoNonUroteliale: statoNonUroteliale, sogliaOrientativa: sogliaOrientativa, classify: classify };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else { root.TPS = root.TPS || {}; for (var k in api) root.TPS[k] = api[k]; }

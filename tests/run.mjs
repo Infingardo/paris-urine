@@ -570,6 +570,64 @@ section('0.3.5 — cellule uroteliali esplicite, etichetta CAMPIONE INADEGUATO')
   check('celluleUroteliali non valido → RangeError', err instanceof RangeError);
 }
 
+section('0.3.6 — neoplasia non uroteliale a tre voci');
+{
+  const { statoNonUroteliale } = require('../classifier.js');
+  const NOTA_POSS = 'Il quadro morfologico è di carcinoma di alto grado; non è possibile escludere su base citologica un’origine non uroteliale (primitiva o secondaria). Si consiglia correlazione con storia clinica e imaging.';
+  const hg = { ncRatio: '>=0.7', nCellule: 'pariOSopraSoglia', caratteri: { ipercromasia: 'severa', membranaIrregolare: true } };
+
+  eq('default → no', statoNonUroteliale({}), 'no');
+  eq('legacy reperti.nonUroteliale → si', statoNonUroteliale({ reperti: { nonUroteliale: true } }), 'si');
+  eq('campo esplicito prevale sul legacy', statoNonUroteliale({ neoplasiaNonUroteliale: 'possibile', reperti: { nonUroteliale: true } }), 'possibile');
+
+  // "si"
+  const iSi = inp({ ...hg, neoplasiaNonUroteliale: 'si', nonUrotelialeTipo: 'adenocarcinoma' });
+  const rSi = classify(iSi);
+  eq('si → ALTRE_NEOPLASIE', rSi.categoria, 'ALTRE_NEOPLASIE');
+  eq('si → motivazione', rSi.motivazione[0], 'Cellule neoplastiche non uroteliali (adenocarcinoma)');
+  check('si → nessuna nota "possibile"', !buildReferto(iSi, rSi, {}).includes('origine non uroteliale'));
+
+  // "possibile" + HGUC
+  const iPH = inp({ ...hg, neoplasiaNonUroteliale: 'possibile' });
+  const rPH = classify(iPH);
+  eq('possibile + criteri HGUC → HGUC', rPH.categoria, 'HGUC');
+  const tPH = buildReferto(iPH, rPH, {});
+  check('possibile + HGUC → nota in referto', tPH.includes('Nota:\n  ' + NOTA_POSS));
+  check('possibile + HGUC → categoria HGUC nel referto', /^CARCINOMA UROTELIALE DI ALTO GRADO \(HGUC\) secondo/m.test(tPH));
+
+  // "possibile" + SHGUC
+  const iPS = inp({ ...hg, nCellule: 'sottoSoglia', neoplasiaNonUroteliale: 'possibile' });
+  const rPS = classify(iPS);
+  eq('possibile + criteri SHGUC → SHGUC', rPS.categoria, 'SHGUC');
+  check('possibile + SHGUC → nota in referto', buildReferto(iPS, rPS, {}).includes(NOTA_POSS));
+
+  // "possibile" incoerente (AUC, NHGUC, ND)
+  [['AUC', { ncRatio: '0.5-0.7', nCellule: 'sottoSoglia', caratteri: { ipercromasia: 'lieve' } }],
+   ['NHGUC', {}],
+   ['NON_DIAGNOSTICO', { celluleUroteliali: 'assenti' }]].forEach(([cat, over]) => {
+    const i = inp({ ...over, neoplasiaNonUroteliale: 'possibile' });
+    const r = classify(i);
+    eq(`possibile incoerente → categoria ${cat} invariata`, r.categoria, cat);
+    const a = r.alert.find(x => x.tipo === 'possibileIncoerente');
+    check(`possibile + ${cat} → avviso solo UI`, !!a && a.soloUI === true && a.azioneSuggerita === null);
+    const t = buildReferto(i, r, {});
+    check(`possibile + ${cat} → né nota né avviso nel referto`, !t.includes('origine non uroteliale') && !t.includes('rivedere i criteri'));
+  });
+
+  // oscuramento severo + altra neoplasia
+  const iOs = inp({ neoplasiaNonUroteliale: 'si', oscuramento: 'severo', oscuramentoCausa: 'sangue' });
+  eq('altra neoplasia + oscuramento severo → limitato ma diagnostico',
+    buildReferto(iOs, classify(iOs), {}).split('\n')[0],
+    'Campione limitato da sangue, ma diagnostico per la presenza di cellule neoplastiche. Fondo con sangue. Presenza di cellule neoplastiche di natura non uroteliale.');
+  const iOs2 = inp({ neoplasiaNonUroteliale: 'si', oscuramento: 'severo' });
+  check('altra neoplasia + oscuramento severo senza causa', /^Campione limitato da elementi oscuranti, ma diagnostico per la presenza di cellule neoplastiche\./.test(buildReferto(iOs2, classify(iOs2), {})));
+  const iHs = inp({ ...hg, oscuramento: 'severo', oscuramentoCausa: 'sangue' });
+  check('invariato — HGUC + oscuramento severo: frase "cellule fortemente atipiche"', /ma diagnostico per la presenza di cellule fortemente atipiche/.test(buildReferto(iHs, classify(iHs), {})));
+
+  let err = null; try { classify(inp({ neoplasiaNonUroteliale: 'forse' })); } catch (e) { err = e; }
+  check('neoplasiaNonUroteliale non valido → RangeError', err instanceof RangeError);
+}
+
 console.log(`\n${fail === 0 ? 'OK' : 'FALLITO'} — ${pass} pass, ${fail} fail`);
 if (failures.length) { console.log('\nFallimenti:'); failures.forEach(f => console.log('  ✗ ' + f)); }
 process.exit(fail === 0 ? 0 : 1);

@@ -108,6 +108,9 @@
     if (severo && (result.categoria === 'HGUC' || result.categoria === 'SHGUC')) {
       return DATA.fraseLimitatoMaDiagnostico(causa);
     }
+    if (severo && result.categoria === 'ALTRE_NEOPLASIE') {
+      return DATA.fraseLimitatoMaDiagnosticoNeoplastico(causa);
+    }
     if (input.oscuramento === 'moderato') return DATA.fraseValutabileConLimitazioni(causa);
     // Nessuna limitazione: l'adeguatezza non va dichiarata esplicitamente (stile referto interno).
     return '';
@@ -137,7 +140,8 @@
     // Blocco Nota
     var note = [];
     (result.promemoria || []).forEach(function (p) { note.push(p); });
-    (result.alert || []).forEach(function (a) { note.push(a.messaggio); });
+    // Gli alert soloUI sono avvisi di compilazione: non vanno nel referto.
+    (result.alert || []).forEach(function (a) { if (!a.soloUI) note.push(a.messaggio); });
     if (manual && manual !== result.categoria) {
       note.push(DATA.fraseRiclassificaManuale(
         DATA.categoriaEstesa[result.categoria] || result.categoria,
