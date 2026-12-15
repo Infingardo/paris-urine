@@ -64,6 +64,11 @@ prima riga descrive una "popolazione uroteliale con alterazioni morfologiche", n
 Dalla versione 0.3.8, se sono segnalati sia polyomavirus sia effetto terapia, il referto li cita
 entrambi; dopo una riclassificazione a ND la Nota non riporta più "possibile mimica di HGUC".
 
+La versione 0.3.9 aggiunge un avviso a schermo (non entra nel referto) quando è indicata
+"neoplasia non uroteliale = Sì" ma N/C ≥ 0,7 e i criteri nucleari di alto grado sono completi:
+il dubbio fra HGUC e altra neoplasia si risolve con "Possibile" (categoria dai criteri più nota
+sull'origine). Nessuna riclassificazione automatica; categoria e testo del referto restano invariati.
+
 ## Uso
 
 Aprire `index.html` in un browser (doppio clic) oppure installarla come PWA da

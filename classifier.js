@@ -131,6 +131,18 @@
       out.categoria = 'ALTRE_NEOPLASIE';
       out.motivazione.push('Cellule neoplastiche non uroteliali' +
         (input.nonUrotelialeTipo ? ' (' + input.nonUrotelialeTipo + ')' : ''));
+      // "Si'" ha la precedenza sui criteri nucleari (dichiarazione del citopatologo),
+      // ma se la popolazione inserita soddisfa N/C >= 0,7 e i criteri di alto grado
+      // l'incertezza HGUC vs altra neoplasia e' reale: avviso SOLO a schermo, nessuna
+      // riclassificazione automatica e nessun testo nel referto.
+      if (nCel !== '0' && nc === '>=0.7' && crit === 'completi') {
+        out.alert.push({
+          tipo: 'origineIncerta',
+          messaggio: 'Indicata morfologia non uroteliale, ma N/C ≥ 0,7 e i criteri nucleari di alto grado sono completi. Se il dubbio è tra HGUC e altra neoplasia, valutare “Possibile”: categoria dai criteri (SHGUC/HGUC) con nota sull’origine da definire.',
+          azioneSuggerita: null,
+          soloUI: true
+        });
+      }
       return finalize(out, reperti, input);
     }
 

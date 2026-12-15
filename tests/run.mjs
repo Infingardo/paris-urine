@@ -852,6 +852,36 @@ section('0.3.8 — confondenti multipli; niente "possibile mimica" dopo ND');
     buildReferto(iL, classify(iL), sP).includes('tuttavia, per cellularità uroteliale ridotta, il campione'));
 }
 
+section('0.3.9 — avviso "origineIncerta" (Sì + criteri di alto grado completi)');
+{
+  const hg = { ncRatio: '>=0.7', nCellule: 'pariOSopraSoglia', caratteri: { ipercromasia: 'severa', membranaIrregolare: true } };
+  const trova = (r) => r.alert.find(x => x.tipo === 'origineIncerta');
+
+  // Classe 1: Sì + N/C >= 0,7 + criteri completi → avviso, solo UI, categoria invariata
+  const iA = inp({ ...hg, neoplasiaNonUroteliale: 'si', nonUrotelialeTipo: 'adenocarcinoma' });
+  const rA = classify(iA);
+  eq('si + criteri completi → categoria invariata ALTRE_NEOPLASIE', rA.categoria, 'ALTRE_NEOPLASIE');
+  const aA = trova(rA);
+  check('si + criteri completi → avviso origineIncerta solo UI, nessuna azione', !!aA && aA.soloUI === true && aA.azioneSuggerita === null);
+  const tA = buildReferto(iA, rA, {});
+  check('avviso origineIncerta non entra nel referto', !tA.includes('valutare “Possibile”') && !tA.includes('dubbio è tra HGUC'));
+  eq('referto "si" invariato nella riga di categoria', tA.split('\n').filter(l => /secondo The Paris System/.test(l))[0],
+    'ALTRA NEOPLASIA — PRIMITIVA O SECONDARIA (ADENOCARCINOMA) secondo The Paris System (TPS) 2022.');
+
+  // Classe 2: nessun avviso se manca una delle condizioni
+  check('si + nessuna popolazione (nCellule 0) → nessun avviso', !trova(classify(inp({ neoplasiaNonUroteliale: 'si', nonUrotelialeTipo: 'adenocarcinoma' }))));
+  check('si + N/C < 0,7 → nessun avviso', !trova(classify(inp({ ...hg, ncRatio: '0.5-0.7', neoplasiaNonUroteliale: 'si' }))));
+  check('si + criteri parziali → nessun avviso', !trova(classify(inp({ ...hg, caratteri: { ipercromasia: 'severa' }, neoplasiaNonUroteliale: 'si' }))));
+  check('si + ipercromasia lieve + membrana (alto grado non completo) → nessun avviso',
+    !trova(classify(inp({ ...hg, caratteri: { ipercromasia: 'lieve', membranaIrregolare: true }, neoplasiaNonUroteliale: 'si' }))));
+
+  // Classe 3: altre voci non toccate
+  check('possibile + criteri completi → nessun avviso origineIncerta', !trova(classify(inp({ ...hg, neoplasiaNonUroteliale: 'possibile' }))));
+  check('no + criteri completi → nessun avviso origineIncerta', !trova(classify(inp({ ...hg, neoplasiaNonUroteliale: 'no' }))));
+  check('legacy reperti.nonUroteliale + criteri completi → avviso',
+    !!trova(classify(inp({ ...hg, reperti: { nonUroteliale: true } }))));
+}
+
 console.log(`\n${fail === 0 ? 'OK' : 'FALLITO'} — ${pass} pass, ${fail} fail`);
 if (failures.length) { console.log('\nFallimenti:'); failures.forEach(f => console.log('  ✗ ' + f)); }
 process.exit(fail === 0 ? 0 : 1);
